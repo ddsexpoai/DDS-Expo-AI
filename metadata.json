@@ -1,0 +1,8 @@
+{
+  "name": "DDS Expo AI",
+  "description": "DDS Expo AI — Voice-first AI project intake, intelligent developer matching, project execution, and internal HR automation platform.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
