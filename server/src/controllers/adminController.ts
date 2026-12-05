@@ -10,7 +10,6 @@ export async function getAdminOverview(req: AuthenticatedRequest, res: Response)
   const allUsers = db.listUsers();
   const freelancers = allUsers.filter((u) => u.role === 'FREELANCER');
   const sellers = allUsers.filter((u) => u.role === 'SELLER');
-  const staffUsers = allUsers.filter((u) => u.role === 'STAFF');
   const admins = allUsers.filter((u) => u.role === 'ADMIN');
   const suspended = allUsers.filter((u) => u.isSuspended);
   const internalStaff = sqliteStore.listInternalStaff();
@@ -34,8 +33,6 @@ export async function getAdminOverview(req: AuthenticatedRequest, res: Response)
         totalUsers: allUsers.length,
         totalFreelancers: freelancers.length,
         totalSellers: sellers.length,
-        totalStaffUsers: staffUsers.length,
-        totalInternalStaff: internalStaff.length,
         totalAdmins: admins.length,
         totalSuspended: suspended.length,
         totalProjects: projects.length,
@@ -68,8 +65,6 @@ export async function listAdminUsers(req: AuthenticatedRequest, res: Response): 
       profile = db.findFreelancerProfileByUserId(u.id);
     } else if (u.role === 'SELLER') {
       profile = db.findSellerProfileByUserId(u.id);
-    } else if (u.role === 'STAFF') {
-      profile = (u.staffId ? sqliteStore.getInternalStaffById(u.staffId) : null) || sqliteStore.getInternalStaffByUserId(u.id);
     }
     return {
       ...rest,

@@ -7,12 +7,10 @@ import { ddsApi } from '../../services/ddsApi';
 
 export const AboutPage: React.FC = () => {
   const [stats, setStats] = useState<{
-    totalProjects: number;
-    activeProjects: number;
-    completedContracts: number;
-    availableDevelopers: number;
-    internalStaffCount: number;
+    verifiedFreelancers?: number;
     freelancersCount: number;
+    totalOrders?: number;
+    completedOrders?: number;
     categoriesCount: number;
     platformName: string;
   } | null>(null);
@@ -35,10 +33,10 @@ export const AboutPage: React.FC = () => {
           Our Purpose
         </span>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-brand-ink tracking-tight leading-tight">
-          Voice-first AI project intake matched with verified delivery teams.
+          A simple marketplace where customers and verified freelancers work together.
         </h1>
         <p className="text-base sm:text-lg text-brand-muted leading-relaxed">
-          DDS Expo AI eliminates scoping ambiguity and hiring friction. Clients speak or describe what they need, approve an AI-structured project specification, and connect directly with vetted internal specialists or independent developers.
+          DDS Expo connects local businesses with verified freelancers for flyers, reels, social media, ads, branding and websites. Customers simply speak what they need in their own language, and DDS takes care of the rest.
         </p>
       </div>
 
@@ -47,9 +45,9 @@ export const AboutPage: React.FC = () => {
           <div className="w-10 h-10 rounded-xl bg-brand-lavender text-brand-primary flex items-center justify-center">
             <Target className="w-5 h-5" />
           </div>
-          <h3 className="text-base font-bold text-brand-ink">Structured AI Briefs</h3>
+          <h3 className="text-base font-bold text-brand-ink">Voice-first ordering</h3>
           <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
-            Multilingual voice transcription and clarifying questions turn raw ideas into clear milestones, deliverables, and technical requirements before matching begins.
+            Customers who cannot read or type can order by speaking. DDS fills the order form from their voice and reads it back to them.
           </p>
         </div>
 
@@ -57,9 +55,9 @@ export const AboutPage: React.FC = () => {
           <div className="w-10 h-10 rounded-xl bg-brand-lavender text-brand-primary flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <h3 className="text-base font-bold text-brand-ink">Dual-Channel Accountability</h3>
+          <h3 className="text-base font-bold text-brand-ink">Verified freelancers</h3>
           <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
-            Projects route through verified internal DDS Expo specialists or vetted independent freelancers, backed by milestone contracts and workspace audit logs.
+            Every freelancer uploads their identity documents and is checked by the DDS team, often with a short interview, before receiving orders.
           </p>
         </div>
 
@@ -67,9 +65,9 @@ export const AboutPage: React.FC = () => {
           <div className="w-10 h-10 rounded-xl bg-brand-lavender text-brand-primary flex items-center justify-center">
             <Zap className="w-5 h-5" />
           </div>
-          <h3 className="text-base font-bold text-brand-ink">Transparent Execution</h3>
+          <h3 className="text-base font-bold text-brand-ink">Tracked like a delivery</h3>
           <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
-            Real capacity tracking, time logs, deliverable approvals, and deterministic skill scoring ensure the right engineer works on your project from day one.
+            Orders move from placed to delivered with a promised date, live updates, protected chat, and customer confirmation at the end.
           </p>
         </div>
       </div>
@@ -81,46 +79,46 @@ export const AboutPage: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center sm:text-left">
           <div className="space-y-1">
             <div className="text-3xl sm:text-4xl font-extrabold tabular-nums">
-              {stats ? stats.freelancersCount : '—'}
+              {stats ? stats.verifiedFreelancers ?? 0 : '—'}
             </div>
             <div className="text-sm font-semibold text-white">Verified Freelancers</div>
-            <div className="text-xs text-brand-border/80">Active marketplace specialists</div>
+            <div className="text-xs text-brand-border/80">Checked by the DDS team</div>
           </div>
           <div className="space-y-1">
             <div className="text-3xl sm:text-4xl font-extrabold tabular-nums">
-              {stats ? stats.internalStaffCount : '—'}
+              {stats ? stats.freelancersCount : '—'}
             </div>
-            <div className="text-sm font-semibold text-white">Internal Staff Engineers</div>
-            <div className="text-xs text-brand-border/80">Managed DDS delivery roster</div>
+            <div className="text-sm font-semibold text-white">Registered Freelancers</div>
+            <div className="text-xs text-brand-border/80">Including those awaiting checks</div>
           </div>
           <div className="space-y-1">
             <div className="text-3xl sm:text-4xl font-extrabold tabular-nums">
-              {stats ? stats.activeProjects : '—'}
+              {stats ? stats.totalOrders ?? 0 : '—'}
             </div>
-            <div className="text-sm font-semibold text-white">Active Projects</div>
-            <div className="text-xs text-brand-border/80">Currently in delivery or matching</div>
+            <div className="text-sm font-semibold text-white">Orders Placed</div>
+            <div className="text-xs text-brand-border/80">Since launch</div>
           </div>
           <div className="space-y-1">
             <div className="text-3xl sm:text-4xl font-extrabold tabular-nums">
-              {stats ? stats.completedContracts : '—'}
+              {stats ? stats.completedOrders ?? 0 : '—'}
             </div>
-            <div className="text-sm font-semibold text-white">Completed Contracts</div>
-            <div className="text-xs text-brand-border/80">Verified database records</div>
+            <div className="text-sm font-semibold text-white">Orders Delivered</div>
+            <div className="text-xs text-brand-border/80">Confirmed by customers</div>
           </div>
         </div>
       </div>
 
       <div className="text-center max-w-xl mx-auto space-y-4 pt-4">
-        <h2 className="text-2xl font-bold text-brand-ink">Ready to start with DDS Expo AI?</h2>
+        <h2 className="text-2xl font-bold text-brand-ink">Ready to order?</h2>
         <p className="text-sm text-brand-muted">
-          Explain your project by voice or text, approve your AI brief, and get matched with the right developer.
+          Speak your need or choose a DDS package. A verified freelancer will be matched to your order.
         </p>
         <div className="flex justify-center gap-3 pt-2">
-          <Button to="/start-project" variant="primary" size="md" rightIcon={<ArrowRight className="w-4 h-4" />}>
-              Start Your Project
+          <Button to="/start" variant="primary" size="md" rightIcon={<ArrowRight className="w-4 h-4" />}>
+              Speak your need
           </Button>
           <Button to="/freelancer/register" variant="outline" size="md">
-              Join as Developer
+              Join as a freelancer
           </Button>
         </div>
       </div>

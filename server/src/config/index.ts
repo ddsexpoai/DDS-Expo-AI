@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import path from 'path';
+import { resolveSupabaseEnv } from './supabaseEnv';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -285,6 +286,13 @@ if (adminBootstrapPasswordRaw && !adminBootstrapPasswordValid) {
   );
 }
 
+// Supabase (optional): logins (Supabase Auth), uploaded files (Supabase Storage) and a copy of every record (Postgres tables).
+const supabaseEnv = resolveSupabaseEnv();
+const supabaseConfigured = supabaseEnv.configured;
+if (!supabaseConfigured && (process.env.SUPABASE_URL || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+  configWarnings.push('Supabase settings are incomplete; logins, files and records stay on this server. Details are printed at start-up.');
+}
+
 export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   canonicalUrl: process.env.CANONICAL_URL || 'https://ddsexpoai.ai',
@@ -310,6 +318,17 @@ export const config = {
   audioRetentionDays: resolvePositiveInt('AUDIO_RETENTION_DAYS', 7, 1, 365),
   audioPurgeIntervalMs: resolvePositiveInt('AUDIO_PURGE_INTERVAL_MS', 60000, 5000, 3600000),
   paymentProvider: paymentCfg.effectiveProvider,
+  supabase: {
+    configured: supabaseConfigured,
+    url: supabaseEnv.url,
+    serviceRoleKey: supabaseEnv.secretKey,
+    dbUrl: supabaseEnv.dbUrl,
+    problems: supabaseEnv.problems,
+    notes: supabaseEnv.notes,
+    /** Mirror every record into Supabase tables (on by default when Supabase is configured). */
+    syncTables: process.env.SUPABASE_SYNC_TABLES !== 'false',
+    bucket: (process.env.SUPABASE_STORAGE_BUCKET || 'dds-private').trim() || 'dds-private',
+  },
   adminBootstrap: {
     configured: adminBootstrapEmailValid && adminBootstrapPasswordValid,
     email: adminBootstrapEmailValid ? adminBootstrapEmailRaw : '',

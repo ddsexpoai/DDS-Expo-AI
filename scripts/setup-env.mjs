@@ -10,6 +10,7 @@ const examplePath = path.join(root, '.env.example');
 
 if (fs.existsSync(envPath)) {
   console.log('.env already exists — leaving it unchanged.');
+  console.log('To use Supabase, add SUPABASE_URL and SUPABASE_SECRET_KEY to .env (see SUPABASE_SETUP.md).');
   process.exit(0);
 }
 if (!fs.existsSync(examplePath)) {
@@ -27,3 +28,5 @@ fs.writeFileSync(envPath, text);
 
 console.log('Created .env with new security secrets.');
 console.log('Next: open .env and paste your Gemini key into GEMINI_API_KEY (get one at https://aistudio.google.com/apikey).');
+console.log('Optional: add SUPABASE_URL and SUPABASE_SECRET_KEY to keep logins and files in Supabase (see SUPABASE_SETUP.md).');
+console.log('Then run "npm run dev" and "npm run check".');

@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { verifyUserPassword, setUserPassword } from '../services/auth/passwords';
 import { db } from '../models/db';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { comparePasswords, hashPassword } from '../utils/passwordUtils';
@@ -162,7 +163,7 @@ export async function changePassword(req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    const validCurrent = await comparePasswords(currentPassword, req.user.passwordHash);
+    const validCurrent = await verifyUserPassword(req.user, currentPassword);
     if (!validCurrent) {
       res.status(400).json({
         success: false,
@@ -172,8 +173,7 @@ export async function changePassword(req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    const passwordHash = await hashPassword(newPassword);
-    db.updateUser(req.user.id, { passwordHash });
+    await setUserPassword(req.user, newPassword);
     db.recordSecurityActivity(req.user.id, 'PASSWORD_CHANGE');
 
     res.json({

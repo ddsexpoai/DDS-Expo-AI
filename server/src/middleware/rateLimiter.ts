@@ -7,9 +7,13 @@ interface RateLimitRecord {
 
 const hits = new Map<string, RateLimitRecord>();
 
+let nextLimiterId = 0;
+
+/** Each limiter keeps its own count per visitor, so one feature cannot use up another's allowance. */
 export function rateLimiter(maxHits = 30, windowSeconds = 60) {
+  const limiterId = ++nextLimiterId;
   return (req: Request, res: Response, next: NextFunction): void => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = `${limiterId}:${req.ip || req.socket.remoteAddress || 'unknown'}`;
     const now = Date.now();
     const windowMs = windowSeconds * 1000;
 

@@ -20,65 +20,65 @@ export const HowItWorksPage: React.FC = () => {
   const sellerSteps = [
     {
       step: '01',
-      title: 'Speak or enter your project requirements',
-      desc: 'Explain your technical objectives, deliverables, timeline, and budget by voice or text. Our AI intake ensures developers receive clear, actionable context.',
+      title: 'Tell us what you need',
+      desc: 'Tap the mic and speak in Telugu, Hindi, English or your language — or tap the pictures. Choose a DDS package or ask for something custom.',
       icon: FileText,
     },
     {
       step: '02',
-      title: 'Approve your AI-structured brief',
-      desc: 'Review objectives, features, stack recommendations, and open questions transparently before matching begins.',
-      icon: Users,
-    },
-    {
-      step: '03',
-      title: 'Match with verified specialists',
-      desc: 'Get matched with available internal DDS engineers or vetted independent developers ranked by skill and capacity.',
+      title: 'The DDS team calls you',
+      desc: 'Add your business and contact details and place the order — no payment on the website. Our team calls you to agree the details and the price. Then a verified freelancer is matched.',
       icon: Award,
     },
     {
+      step: '03',
+      title: 'Track your order live',
+      desc: 'See every step — accepted, work started, delivered — with the expected delivery day. Chat and share files safely inside DDS.',
+      icon: Users,
+    },
+    {
       step: '04',
-      title: 'Fund milestones with Escrow security',
-      desc: 'Deposit milestone funds into protected escrow. Payments are only released after you review and approve each deliverable.',
-      icon: CreditCard,
+      title: 'Receive and confirm',
+      desc: 'Check the delivered work. Ask for free changes, or tap “I received it”. Then rate your freelancer so others can trust them.',
+      icon: CheckCircle,
     },
     {
       step: '05',
-      title: 'Track execution & build lasting partnerships',
-      desc: 'Sign off on completed deliverables, verify logged hours, and collaborate seamlessly in your Project Execution Workspace.',
-      icon: CheckCircle,
+      title: 'DDS team is with you',
+      desc: 'Report a problem any time and the DDS team will call you. Everything about price and payment is agreed directly with the DDS team.',
+      icon: CreditCard,
     },
   ];
 
   const freelancerSteps = [
     {
       step: '01',
-      title: 'Create a verified developer profile',
-      desc: 'Showcase your core skills, experience level, past case studies, and certifications. Set your hourly rate and weekly availability.',
+      title: 'Create your freelancer account',
+      desc: 'Sign up and choose the services you offer: flyers, social media, branding, reels and video, ads, or websites.',
       icon: Briefcase,
     },
     {
       step: '02',
-      title: 'Browse AI-structured project briefs',
-      desc: 'Explore open briefs filtered by technology, budget, and scope—or receive direct AI-matched dispatches.',
-      icon: FileText,
+      title: 'Get verified by DDS',
+      desc: 'Upload your masked Aadhaar and a selfie. The DDS team checks them and may call you for a short interview.',
+      icon: ShieldCheck,
     },
     {
       step: '03',
-      title: 'Submit tailored milestone proposals',
-      desc: 'Outline your technical approach and proposed milestone plan with clarity rather than generic cover letters.',
-      icon: Users,
+      title: 'Orders come to you automatically',
+      desc: 'No bidding. When a customer orders your kind of work, DDS sends you a request. Accept it within the time shown.',
+      icon: FileText,
     },
     {
       step: '04',
-      title: 'Work with guaranteed escrow protection',
-      desc: 'Every approved milestone is backed by funded escrow before you commit code or design deliverables.',
-      icon: CreditCard,
+      title: 'Deliver on time',
+      desc: 'Chat with the customer inside DDS, upload your work, and make any free changes they ask for.',
+      icon: Users,
     },
     {
       step: '05',
-      title: 'Deliver excellence and grow reputation',
-      desc: 'Complete milestones on schedule, receive automated payouts, earn DDS-verified badges, and win recurring partnerships.',
+      title: 'Grow with real ratings',
+      desc: 'Customers rate you only after they receive the work. Good ratings and on-time delivery bring you more orders.',
       icon: CheckCircle,
     },
   ];
@@ -91,17 +91,17 @@ export const HowItWorksPage: React.FC = () => {
 
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <h1 className="text-3xl sm:text-5xl font-extrabold text-brand-ink tracking-tight">
-          How DDS Expo AI Works
+          How DDS Expo works
         </h1>
         <p className="text-sm sm:text-base text-brand-muted leading-relaxed">
-          Transparent, AI-guided project scoping and escrow-protected collaboration for modern engineering teams.
+          Order by voice, get a DDS-verified freelancer, and track your order until the work is in your hands.
         </p>
 
         <div className="pt-4 flex justify-center">
           <Tabs
             tabs={[
-              { id: 'sellers', label: 'For Clients & Organizations' },
-              { id: 'freelancers', label: 'For Developers & Freelancers' },
+              { id: 'sellers', label: 'For Customers' },
+              { id: 'freelancers', label: 'For Freelancers' },
             ]}
             activeTab={roleTab}
             onChange={(t) => setRoleTab(t as 'sellers' | 'freelancers')}
@@ -132,14 +132,14 @@ export const HowItWorksPage: React.FC = () => {
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">DDS Expo AI Delivery & Escrow Guarantee</h3>
+            <h3 className="text-lg font-bold text-white">Trust on both sides</h3>
             <p className="text-xs sm:text-sm text-brand-border mt-1 leading-relaxed">
-              Every contract is backed by dispute mediation, milestone holds, and verified invoicing to ensure fair outcomes for all parties.
+              Verified freelancers, protected chat, live tracking, and a DDS team that steps in when something goes wrong.
             </p>
           </div>
         </div>
-        <Button to={roleTab === 'sellers' ? '/start-project' : '/freelancer/register'} variant="outline" size="md" className="bg-white text-brand-deep border-white hover:bg-brand-lavender shrink-0" rightIcon={<ArrowRight className="w-4 h-4" />}>
-            {roleTab === 'sellers' ? 'Start Your Project' : 'Join as Developer'}
+        <Button to={roleTab === 'sellers' ? '/start' : '/freelancer/register'} variant="outline" size="md" className="bg-white text-brand-deep border-white hover:bg-brand-lavender shrink-0" rightIcon={<ArrowRight className="w-4 h-4" />}>
+            {roleTab === 'sellers' ? 'Speak your need' : 'Join as a freelancer'}
         </Button>
       </div>
     </div>

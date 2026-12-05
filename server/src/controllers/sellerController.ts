@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { fileStorage } from '../services/supabase/fileStorage';
 import crypto from 'crypto';
 import { db } from '../models/db';
 import { sqliteStore } from '../models/sqliteStore';
@@ -257,7 +258,7 @@ export async function uploadSellerAvatar(req: AuthenticatedRequest, res: Respons
   }
 
   const fileId = `file-${crypto.randomUUID().slice(0, 12)}`;
-  sqliteStore.saveProtectedFile({
+  await fileStorage.store({
     id: fileId,
     ownerId: req.user.id,
     scope: 'AVATAR',

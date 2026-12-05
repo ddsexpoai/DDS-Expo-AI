@@ -13,7 +13,7 @@ export async function listContracts(req: AuthenticatedRequest, res: Response): P
     const contracts =
       req.user.role === 'SELLER'
         ? db.listContracts({ sellerId: req.user.id })
-        : req.user.role === 'FREELANCER' || req.user.role === 'STAFF'
+        : req.user.role === 'FREELANCER'
         ? db.listContracts().filter(
             (c) =>
               c.freelancerUserId === req.user!.id ||
@@ -138,7 +138,7 @@ export async function createMilestone(req: AuthenticatedRequest, res: Response):
 
 export async function submitMilestoneDelivery(req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
-    if (!req.user || (req.user.role !== 'FREELANCER' && req.user.role !== 'STAFF')) {
+    if (!req.user || req.user.role !== 'FREELANCER') {
       res.status(403).json({ success: false, message: 'Only assigned developers can submit work', code: 'FORBIDDEN' });
       return;
     }

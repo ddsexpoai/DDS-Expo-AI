@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { notifyDataChanged } from './changeBus';
 import { config } from '../config';
 import {
   AssignmentDocument,
@@ -359,6 +360,7 @@ class SQLiteStore {
          ON CONFLICT(id) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at`
       )
       .run(JSON.stringify(doc), doc.updatedAt);
+    notifyDataChanged();
     return doc;
   }
 
@@ -1094,7 +1096,7 @@ class SQLiteStore {
       .prepare(
         `INSERT INTO protected_files (id, owner_id, scope, project_id, staff_id, intake_session_id, storage_filename, data_json, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET data_json = excluded.data_json`
+         ON CONFLICT(id) DO UPDATE SET owner_id = excluded.owner_id, scope = excluded.scope, data_json = excluded.data_json`
       )
       .run(
         doc.id,
@@ -1107,6 +1109,7 @@ class SQLiteStore {
         JSON.stringify(doc),
         doc.createdAt
       );
+    notifyDataChanged();
     return doc;
   }
 
@@ -1117,9 +1120,26 @@ class SQLiteStore {
     return row ? JSON.parse(row.data_json) : null;
   }
 
+  public listProtectedFiles(): ProtectedFileRecord[] {
+    const rows = this.db.prepare('SELECT data_json FROM protected_files ORDER BY created_at ASC').all() as {
+      data_json: string;
+    }[];
+    return rows.map((r) => JSON.parse(r.data_json));
+  }
+
+  /** Set by the file storage service so stored bytes in Supabase are removed too. */
+  public onProtectedFileDeleted: ((file: ProtectedFileRecord) => void) | null = null;
+
   public deleteProtectedFile(id: string): boolean {
     const file = this.getProtectedFileById(id);
     if (!file) return false;
+    if (this.onProtectedFileDeleted) {
+      try {
+        this.onProtectedFileDeleted(file);
+      } catch {
+        // ignore
+      }
+    }
     const diskPath = path.join(config.privateStorageDir, file.storageFilename);
     if (fs.existsSync(diskPath)) {
       try {
@@ -1129,6 +1149,7 @@ class SQLiteStore {
       }
     }
     this.db.prepare('DELETE FROM protected_files WHERE id = ?').run(id);
+    notifyDataChanged();
     return true;
   }
 

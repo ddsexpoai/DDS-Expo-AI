@@ -27,9 +27,9 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services' },
     { label: 'How It Works', href: '/how-it-works' },
-    { label: 'Find Developers', href: '/find-freelancers' },
-    { label: 'Services', href: '/categories' },
+    { label: 'Become a Freelancer', href: '/freelancer/register' },
     { label: 'About', href: '/about' },
     { label: 'Contact', href: '/contact' },
   ];
@@ -47,15 +47,13 @@ export const Navbar: React.FC = () => {
   const dashboardRoute =
     user?.role === 'ADMIN'
       ? '/admin/dashboard'
-      : user?.role === 'STAFF'
-      ? '/staff/dashboard'
       : user?.role === 'SELLER'
-      ? '/seller/dashboard'
+      ? '/customer/dashboard'
       : '/freelancer/dashboard';
 
   const settingsRoute =
     user?.role === 'SELLER'
-      ? '/seller/settings'
+      ? '/customer/settings'
       : user?.role === 'FREELANCER'
       ? '/freelancer/settings'
       : dashboardRoute;
@@ -100,9 +98,11 @@ export const Navbar: React.FC = () => {
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2.5">
-                <Button to="/start-project" variant="primary" size="sm" leftIcon={<Mic className="w-3.5 h-3.5" />}>
-                    Start Your Project
-                </Button>
+                {user.role === 'SELLER' && (
+                  <Button to="/start" variant="primary" size="sm" leftIcon={<Mic className="w-3.5 h-3.5" />}>
+                    Speak your need
+                  </Button>
+                )}
                 <Button to={dashboardRoute} variant="outline" size="sm" leftIcon={<LayoutDashboard className="w-3.5 h-3.5" />}>
                     Dashboard
                 </Button>
@@ -127,7 +127,7 @@ export const Navbar: React.FC = () => {
                         </p>
                         <p className="text-[11px] text-brand-muted truncate">{user.email}</p>
                         <span className="inline-block mt-1 text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-lavender text-brand-deep">
-                          {user.role}
+                          {user.role === 'SELLER' ? 'Customer' : user.role === 'FREELANCER' ? 'Freelancer' : 'Admin'}
                         </span>
                       </div>
 
@@ -136,7 +136,7 @@ export const Navbar: React.FC = () => {
                         className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-brand-ink hover:bg-brand-surface hover:text-brand-primary"
                       >
                         <LayoutDashboard className="w-4 h-4 text-brand-subtle" />
-                        <span>Workspace Dashboard</span>
+                        <span>My dashboard</span>
                       </Link>
 
                       {(user.role === 'SELLER' || user.role === 'FREELANCER') && (
@@ -166,17 +166,19 @@ export const Navbar: React.FC = () => {
                 <Button to="/login" variant="ghost" size="sm" className="font-semibold text-brand-ink">
                     Login
                 </Button>
-                <Button to="/start-project" variant="primary" size="sm" leftIcon={<Mic className="w-3.5 h-3.5" />}>
-                    Start Your Project
+                <Button to="/start" variant="primary" size="sm" leftIcon={<Mic className="w-3.5 h-3.5" />}>
+                    Speak your need
                 </Button>
               </>
             )}
           </div>
 
           <div className="flex lg:hidden items-center gap-2">
-            <Button to="/start-project" variant="primary" size="sm" leftIcon={<Mic className="w-3.5 h-3.5" />}>
-                Start Project
-            </Button>
+            {(!user || user.role === 'SELLER') && (
+              <Button to="/start" variant="primary" size="sm" leftIcon={<Mic className="w-3.5 h-3.5" />}>
+                Speak
+              </Button>
+            )}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -201,7 +203,7 @@ export const Navbar: React.FC = () => {
                   {user.firstName} {user.lastName}
                 </p>
                 <p className="text-[11px] text-brand-muted truncate">
-                  {user.email} · {user.role}
+                  {user.email} · {user.role === 'SELLER' ? 'Customer' : user.role === 'FREELANCER' ? 'Freelancer' : 'Admin'}
                 </p>
               </div>
             </div>
@@ -226,7 +228,7 @@ export const Navbar: React.FC = () => {
           <div className="pt-3 border-t border-brand-border flex flex-col gap-2">
             {isAuthenticated ? (
               <>
-                <Button to={dashboardRoute} variant="primary" size="md" className="w-full w-full">
+                <Button to={dashboardRoute} variant="primary" size="md" className="w-full">
                     Go to Dashboard
                 </Button>
                 <Button variant="outline" size="md" onClick={handleLogout} className="w-full text-red-600 border-red-200">
@@ -235,11 +237,11 @@ export const Navbar: React.FC = () => {
               </>
             ) : (
               <>
-                <Button to="/login" variant="outline" size="md" className="w-full w-full">
+                <Button to="/login" variant="outline" size="md" className="w-full">
                     Login
                 </Button>
-                <Button to="/start-project" variant="primary" size="md" className="w-full w-full" leftIcon={<Mic className="w-4 h-4" />}>
-                    Start Your Project
+                <Button to="/start" variant="primary" size="md" className="w-full" leftIcon={<Mic className="w-4 h-4" />}>
+                    Speak your need
                 </Button>
               </>
             )}

@@ -104,7 +104,7 @@ export const FreelancerLoginPage: React.FC = () => {
 
           <div className="pt-4 border-t border-brand-border flex items-center justify-between text-xs text-brand-muted">
             <span>New freelancer? <Link to="/freelancer/register" className="text-brand-primary hover:text-brand-deep font-semibold">Join now</Link></span>
-            <Link to="/seller/login" className="text-brand-muted hover:text-brand-deep">Client sign in →</Link>
+            <Link to="/customer/login" className="text-brand-muted hover:text-brand-deep">Customer sign in →</Link>
           </div>
         </div>
       </div>

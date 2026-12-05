@@ -118,7 +118,7 @@ export const FreelancerOnboardingPage: React.FC = () => {
         location,
       });
 
-      navigate('/freelancer/dashboard');
+      navigate('/freelancer/verification');
     } catch (err: unknown) {
       const e = err as Error;
       setError(e.message || 'Failed to complete profile onboarding.');
@@ -128,7 +128,7 @@ export const FreelancerOnboardingPage: React.FC = () => {
   };
 
   const handleSkip = () => {
-    navigate('/freelancer/dashboard');
+    navigate('/freelancer/verification');
   };
 
   return (
@@ -183,7 +183,7 @@ export const FreelancerOnboardingPage: React.FC = () => {
                   What is your professional title?
                 </h2>
                 <p className="text-xs text-brand-muted">
-                  Clients search by title. Keep it clear, recognizable, and specific.
+                  Customers see this title. Keep it clear, recognizable, and specific.
                 </p>
               </div>
 
@@ -232,7 +232,7 @@ export const FreelancerOnboardingPage: React.FC = () => {
                   Select your primary technical skills
                 </h2>
                 <p className="text-xs text-brand-muted">
-                  Select at least 2 skills to help clients discover your proposals.
+                  Select at least 2 skills to help DDS match you to the right orders.
                 </p>
               </div>
 
@@ -282,7 +282,7 @@ export const FreelancerOnboardingPage: React.FC = () => {
                   What is your experience level?
                 </h2>
                 <p className="text-xs text-brand-muted">
-                  Set client expectations for project complexity.
+                  Tell customers your experience level.
                 </p>
               </div>
 
@@ -332,35 +332,19 @@ export const FreelancerOnboardingPage: React.FC = () => {
                   Step 4
                 </span>
                 <h2 className="text-lg font-bold text-brand-ink">
-                  Set your target hourly rate
+                  How you get work
                 </h2>
                 <p className="text-xs text-brand-muted">
-                  Clients will see this rate on your profile. You can still submit customized fixed bids for projects.
+                  The DDS team talks to each customer first. When an order matches your skills, it comes to you with all the details.
                 </p>
               </div>
 
-              <div className="bg-brand-surface p-6 rounded-xl border border-brand-border text-center space-y-3">
-                <span className="text-xs font-semibold text-brand-muted uppercase tracking-wider">
-                  Hourly Rate
-                </span>
-                <div className="flex items-center justify-center gap-1">
-                  <span className="text-3xl font-black text-brand-ink" aria-hidden="true">₹</span>
-                  <input
-                    type="number"
-                    aria-label="Hourly rate in Indian Rupees"
-                    min="100"
-                    max="10000"
-                    step="50"
-                    value={hourlyRate}
-                    onChange={(e) => setHourlyRate(Number(e.target.value))}
-                    className="text-4xl font-black text-brand-primary w-32 text-center bg-white border border-brand-border rounded-lg py-1 focus:outline-none focus:border-brand-primary"
-                  />
-                  <span className="text-base font-semibold text-brand-muted">/hr</span>
-                </div>
-                <p className="text-[11px] text-brand-subtle">
-                  Rates are in Indian Rupees (₹) per hour. Any platform fee is shown before you accept a contract.
-                </p>
-              </div>
+              <ul className="bg-brand-surface p-6 rounded-xl border border-brand-border space-y-3 text-sm text-brand-ink">
+                <li>1. Finish your verification (Aadhaar and a selfie) so the DDS team can approve you.</li>
+                <li>2. Orders for your services come to you. Accept them within the time shown.</li>
+                <li>3. Deliver inside DDS, so the customer can confirm and rate your work.</li>
+                <li>4. Your pay for each order is agreed with the DDS team before you start.</li>
+              </ul>
             </div>
           )}
 
@@ -414,7 +398,7 @@ export const FreelancerOnboardingPage: React.FC = () => {
                   rows={3}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Describe your background, technical focus, and client results..."
+                  placeholder="Describe your background, technical focus, and customer results..."
                   className="w-full text-xs p-3 border border-brand-border rounded-lg focus:outline-none focus:border-brand-primary bg-white text-brand-ink"
                 />
               </div>

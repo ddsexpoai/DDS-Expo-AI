@@ -20,7 +20,7 @@ export const SellerLoginPage: React.FC = () => {
     setLocalError(null);
     try {
       await login(email.trim(), password, 'SELLER');
-      navigate('/seller/dashboard');
+      navigate('/customer/dashboard');
     } catch {
       // handled
     }
@@ -36,11 +36,11 @@ export const SellerLoginPage: React.FC = () => {
           <div className="block">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-deep bg-brand-lavender px-2.5 py-0.5 rounded-md border border-brand-border">
               <Briefcase className="w-3.5 h-3.5 text-brand-primary" />
-              <span>Client / Organization Portal</span>
+              <span>Customer sign in</span>
             </span>
           </div>
           <h1 className="text-2xl font-extrabold text-brand-ink tracking-tight">
-            Sign in as Client
+            Sign in as a customer
           </h1>
           <p className="text-xs text-brand-muted">
             Manage AI project briefs, matched developers, workspaces, and milestones.
@@ -98,12 +98,12 @@ export const SellerLoginPage: React.FC = () => {
               isLoading={isLoading}
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              Sign In to Client Workspace
+              Sign in
             </Button>
           </form>
 
           <div className="pt-4 border-t border-brand-border flex items-center justify-between text-xs text-brand-muted">
-            <span>New client? <Link to="/seller/register" className="text-brand-primary hover:text-brand-deep font-semibold">Register organization</Link></span>
+            <span>New customer? <Link to="/customer/register" className="text-brand-primary hover:text-brand-deep font-semibold">Register organization</Link></span>
             <Link to="/freelancer/login" className="text-brand-muted hover:text-brand-deep">Freelancer portal →</Link>
           </div>
         </div>

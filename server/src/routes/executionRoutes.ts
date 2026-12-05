@@ -11,9 +11,6 @@ import {
   listPortfolioItems,
   createPortfolioItem,
   deletePortfolioItem,
-  getStaffSelfPortal,
-  updateStaffSelfAvailability,
-  respondToOfferLetter,
 } from '../controllers/executionController';
 import { authenticate } from '../middleware/authMiddleware';
 
@@ -23,11 +20,6 @@ const router = Router();
 router.get('/public/stats', getPublicMarketplaceStats);
 
 router.use(authenticate);
-
-// Staff Portal
-router.get('/staff/me', getStaffSelfPortal);
-router.put('/staff/me/availability', updateStaffSelfAvailability);
-router.post('/offers/:id/respond', respondToOfferLetter);
 
 // Project Execution Workspace
 router.get('/projects/:projectId', getProjectWorkspace);

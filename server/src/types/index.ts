@@ -1,4 +1,4 @@
-export type UserRole = 'FREELANCER' | 'SELLER' | 'ADMIN' | 'STAFF';
+export type UserRole = 'FREELANCER' | 'SELLER' | 'ADMIN';
 
 export type AdminPermission =
   | 'ALL'
@@ -46,6 +46,8 @@ export interface UserDocument {
   isActive: boolean;
   isSuspended: boolean;
   mustChangePassword?: boolean;
+  /** Linked Supabase Auth user id when Supabase is configured */
+  supabaseAuthId?: string;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;
@@ -628,7 +630,9 @@ export type NotificationType =
   | 'MILESTONE_REMINDER'
   | 'DELIVERY_PENDING_APPROVAL'
   | 'AUTOMATION_REMINDER'
-  | 'REVIEW_REMINDER';
+  | 'REVIEW_REMINDER'
+  | 'ORDER_UPDATE'
+  | 'VERIFICATION_UPDATE';
 
 export interface NotificationDocument {
   id: string;
@@ -636,7 +640,7 @@ export interface NotificationDocument {
   type: NotificationType;
   title: string;
   message: string;
-  entityType: 'project' | 'proposal' | 'contract' | 'milestone' | 'payment' | 'payout' | 'review' | 'dispute' | 'support' | 'message' | 'system';
+  entityType: 'order' | 'verification' | 'project' | 'proposal' | 'contract' | 'milestone' | 'payment' | 'payout' | 'review' | 'dispute' | 'support' | 'message' | 'system';
   entityId?: string;
   link?: string;
   read: boolean;
@@ -1810,6 +1814,11 @@ export interface BrandSettingsDocument {
   supportEmail: string;
   hrSignatoryName?: string;
   hrSignatoryTitle?: string;
+  /** Shown in the Privacy Policy and Terms (Indian law requires a grievance officer). */
+  supportPhone?: string;
+  grievanceOfficerName?: string;
+  grievanceOfficerEmail?: string;
+  jurisdictionCity?: string;
   websiteDisplay: string;
   socialHandle: string;
   socialLinks: {
@@ -1878,14 +1887,18 @@ export interface TimeLogRecord {
 export interface ProtectedFileRecord {
   id: string;
   ownerId: string;
-  scope: 'INTAKE_AUDIO' | 'INTAKE_ATTACHMENT' | 'HR_PHOTO' | 'HR_DOCUMENT' | 'DELIVERABLE' | 'AVATAR';
+  scope: 'INTAKE_AUDIO' | 'INTAKE_ATTACHMENT' | 'HR_PHOTO' | 'HR_DOCUMENT' | 'DELIVERABLE' | 'AVATAR' | 'KYC_DOCUMENT' | 'ORDER_FILE' | 'VOICE_NOTE';
   projectId?: string;
+  orderId?: string;
   staffId?: string;
   intakeSessionId?: string;
   originalName: string;
   mimeType: string;
   sizeBytes: number;
   storageFilename: string;
+  /** 'supabase' once the file is in Supabase Storage; otherwise it is on this server's disk */
+  storageBackend?: 'local' | 'supabase';
+  storagePath?: string;
   createdAt: string;
 }
 

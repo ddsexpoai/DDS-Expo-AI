@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { config } from '../config';
+import { notifyDataChanged } from './changeBus';
 import { sqliteStore } from './sqliteStore';
 import {
   UserDocument,
@@ -618,16 +619,39 @@ class Database {
     this.isInitialized = true;
   }
 
+  /** Called after every save (the Supabase table mirror listens here). */
+  public onPersist: (() => void) | null = null;
+
   private persist() {
     try {
       sqliteStore.saveAllCollections(this.data as unknown as Record<string, any>);
     } catch (err) {
       console.error('Failed to persist database to SQLite:', err);
     }
+    notifyDataChanged();
+    try {
+      this.onPersist?.();
+    } catch {
+      /* the mirror never blocks a save */
+    }
+  }
+
+  /** Read-only view of every collection (for the Supabase mirror and the reset tool). */
+  public snapshot(): Record<string, any> {
+    return this.data as unknown as Record<string, any>;
+  }
+
+  /** Replaces whole collections (used when restoring from Supabase and by the reset tool), then saves. */
+  public replaceCollections(collections: Record<string, any>) {
+    for (const [key, value] of Object.entries(collections)) {
+      if (key in this.data) (this.data as any)[key] = value;
+    }
+    this.persist();
   }
 
   public async seedDefaultUsersIfEmpty() {
     this.purgeLegacyDemoRecords();
+    this.retireStaffAccounts();
 
     // 1. Seed structural categories if empty (live projectCount is computed dynamically from projects)
     if (this.data.categories.length === 0) {
@@ -1122,8 +1146,18 @@ Additional Terms:
 
     this.data.users.push(newUser);
     this.persist();
+    if (this.onUserCreated) {
+      try {
+        this.onUserCreated(newUser);
+      } catch {
+        // never block account creation
+      }
+    }
     return newUser;
   }
+
+  /** Set by the Supabase service so new accounts are also saved to Supabase Auth. */
+  public onUserCreated: ((user: UserDocument) => void) | null = null;
 
   public updateUser(id: string, partial: Partial<UserDocument>): UserDocument {
     const index = this.data.users.findIndex((u) => u.id === id);
@@ -1150,10 +1184,34 @@ Additional Terms:
   }
 
   public listUsers(role?: UserRole): UserDocument[] {
+    // Internal staff accounts were removed from the platform; they are kept only as retired records.
+    const live = this.data.users.filter((u) => (u.role as string) !== 'STAFF');
     if (role) {
-      return this.data.users.filter((u) => u.role === role);
+      return live.filter((u) => u.role === role);
     }
-    return [...this.data.users];
+    return live;
+  }
+
+  /** Staff logins are no longer part of DDS Expo: deactivate any that still exist (records are kept, not deleted). */
+  public retireStaffAccounts(): number {
+    let changed = 0;
+    for (const u of this.data.users) {
+      if ((u.role as string) === 'STAFF' && (u.isActive || !u.isSuspended)) {
+        u.isActive = false;
+        u.isSuspended = true;
+        u.status = 'SUSPENDED';
+        u.updatedAt = new Date().toISOString();
+        changed++;
+      }
+    }
+    if (changed) {
+      this.data.sessions = this.data.sessions.filter((s) => {
+        const owner = this.data.users.find((u) => u.id === s.userId);
+        return !owner || (owner.role as string) !== 'STAFF';
+      });
+      this.persist();
+    }
+    return changed;
   }
 
   // --- FREELANCER & INTERNAL STAFF PROFILE METHODS ---

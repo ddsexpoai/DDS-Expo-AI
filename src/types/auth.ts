@@ -1,4 +1,4 @@
-export type UserRole = 'FREELANCER' | 'SELLER' | 'ADMIN' | 'STAFF';
+export type UserRole = 'FREELANCER' | 'SELLER' | 'ADMIN';
 export type AccountType = 'INDIVIDUAL' | 'STARTUP' | 'BUSINESS' | 'COMPANY';
 
 export type AdminPermission =

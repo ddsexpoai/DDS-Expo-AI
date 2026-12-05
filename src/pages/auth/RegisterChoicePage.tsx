@@ -12,7 +12,7 @@ export const RegisterChoicePage: React.FC = () => {
     if (selectedType === 'freelancer') {
       navigate('/freelancer/register');
     } else {
-      navigate('/seller/register');
+      navigate('/customer/register');
     }
   };
 
@@ -24,7 +24,7 @@ export const RegisterChoicePage: React.FC = () => {
             <BrandLogo variant="primary" height={36} />
           </Link>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-ink tracking-tight">
-            Join as a client or freelancer
+            Join as a customer or freelancer
           </h1>
           <p className="text-xs sm:text-sm text-brand-muted">
             Select how you plan to use the DDS Expo AI platform.
@@ -58,10 +58,10 @@ export const RegisterChoicePage: React.FC = () => {
 
             <div className="space-y-1">
               <h3 className="text-base font-bold text-brand-ink">
-                I&apos;m a client, hiring for a project
+                I want to order a service
               </h3>
               <p className="text-xs text-brand-muted leading-relaxed">
-                Post contracts, review proposals from verified engineers and designers, and release escrow upon milestone approval.
+                Order flyers, reels, ads, branding or a website. Our team calls you, and verified freelancers do the work.
               </p>
             </div>
           </div>
@@ -95,7 +95,7 @@ export const RegisterChoicePage: React.FC = () => {
                 I&apos;m a freelancer, looking for work
               </h3>
               <p className="text-xs text-brand-muted leading-relaxed">
-                Build your verified technical profile, apply to top-budget client opportunities, and get paid with milestone security.
+                Get verified by DDS and receive orders for flyers, reels, ads, branding or websites automatically.
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export const RegisterChoicePage: React.FC = () => {
             onClick={handleProceed}
             rightIcon={<ArrowRight className="w-4 h-4" />}
           >
-            {selectedType === 'seller' ? 'Join as Client / Seller' : 'Apply as Freelancer'}
+            {selectedType === 'seller' ? 'Join as a Customer' : 'Join as a Freelancer'}
           </Button>
 
           <p className="text-xs text-brand-muted">

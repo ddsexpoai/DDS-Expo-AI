@@ -47,9 +47,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     if (user.role === 'FREELANCER') {
       return <Navigate to="/freelancer/dashboard" replace />;
     } else if (user.role === 'SELLER') {
-      return <Navigate to="/seller/dashboard" replace />;
-    } else if (user.role === 'STAFF') {
-      return <Navigate to="/staff/dashboard" replace />;
+      return <Navigate to="/customer/dashboard" replace />;
     } else if (user.role === 'ADMIN') {
       return <Navigate to="/admin/dashboard" replace />;
     }

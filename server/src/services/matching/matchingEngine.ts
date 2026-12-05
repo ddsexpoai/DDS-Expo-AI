@@ -70,7 +70,8 @@ export const matchingEngine = {
     const records: MatchingRecordDocument[] = [];
 
     // --- Channel A: Internal Staff ---
-    const staffList = sqliteStore.listInternalStaff();
+    // Internal staff were removed from DDS Expo: only verified freelancers are matched.
+    const staffList = [] as ReturnType<typeof sqliteStore.listInternalStaff>;
     for (const staff of staffList) {
       const remainingHours = Math.max(0, Number((staff.weeklyAvailableHours - staff.currentWorkloadHours).toFixed(2)));
       const onLeave = isOnLeaveNow(staff.leaveSchedule || []);
@@ -344,8 +345,9 @@ export const matchingEngine = {
     records: MatchingRecordDocument[];
     escalatedToAdmin: boolean;
   } {
-    const channelMode: 'AUTO' | 'INTERNAL_STAFF' | 'FREELANCER' =
-      preferredChannel === 'INTERNAL_STAFF' || preferredChannel === 'FREELANCER' ? preferredChannel : 'AUTO';
+    // Internal staff channel removed: every project goes to freelancers.
+    void preferredChannel;
+    const channelMode = 'FREELANCER' as 'AUTO' | 'INTERNAL_STAFF' | 'FREELANCER';
     const project = db.findProjectById(projectId);
     if (!project) throw new Error('PROJECT_NOT_FOUND');
 

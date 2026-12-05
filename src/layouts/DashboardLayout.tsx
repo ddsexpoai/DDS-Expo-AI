@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Mic,
+  LayoutGrid,
+  Package,
+  UserCheck,
   LayoutDashboard,
   Search,
   FileText,
@@ -42,7 +46,7 @@ interface NavItem {
 }
 
 export interface DashboardLayoutProps {
-  role: 'freelancer' | 'seller' | 'staff' | 'admin';
+  role: 'freelancer' | 'seller' | 'admin';
   children: React.ReactNode;
 }
 
@@ -58,75 +62,47 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children
   };
 
   const freelancerNav: NavItem[] = [
-    { label: 'Dashboard', href: '/freelancer/dashboard', icon: LayoutDashboard },
-    { label: 'Find Projects', href: '/find-work', icon: Search },
-    { label: 'My Proposals', href: '/freelancer/dashboard?tab=proposals', icon: FileText },
-    { label: 'Contracts & Workspace', href: '/freelancer/dashboard?tab=contracts', icon: Briefcase },
-    { label: 'AI Agent Assistant', href: '/freelancer/dashboard?tab=ai-agents', icon: Bot },
-    { label: 'Skill Tests & Badges', href: '/freelancer/dashboard?tab=skills', icon: Award },
-    { label: 'Developer & API', href: '/freelancer/dashboard?tab=developer', icon: Code },
-    { label: 'Teams & Agencies', href: '/freelancer/dashboard?tab=teams', icon: Building2 },
-    { label: 'Plans & Membership', href: '/freelancer/dashboard?tab=membership', icon: Crown },
-    { label: 'Refer & Earn', href: '/freelancer/dashboard?tab=rewards', icon: Gift },
-    { label: 'Messages', href: '/freelancer/dashboard?tab=messages', icon: MessageSquare },
-    { label: 'Wallet & Earnings', href: '/freelancer/dashboard?tab=earnings', icon: DollarSign },
-    { label: 'Trust & Reputation', href: '/freelancer/dashboard?tab=trust', icon: Shield },
-    { label: 'Settings', href: '/freelancer/settings', icon: Settings },
+    { label: 'Home', href: '/freelancer/dashboard', icon: LayoutDashboard },
+    { label: 'My orders', href: '/freelancer/orders', icon: Briefcase },
+    { label: 'Verification', href: '/freelancer/verification', icon: Shield },
+    { label: 'Profile & settings', href: '/freelancer/settings', icon: Settings },
   ];
 
   const sellerNav: NavItem[] = [
-    { label: 'Dashboard', href: '/seller/dashboard', icon: LayoutDashboard },
-    { label: 'Start with Voice AI', href: '/start-project', icon: Bot },
-    { label: 'My Projects', href: '/seller/dashboard?tab=projects', icon: Briefcase },
-    { label: 'Find Developers', href: '/find-freelancers', icon: Users },
-    { label: 'Review Proposals', href: '/seller/dashboard?tab=proposals', icon: FileText },
-    { label: 'Contracts & Escrow', href: '/seller/dashboard?tab=contracts', icon: CreditCard },
-    { label: 'Organization & Teams', href: '/seller/dashboard?tab=teams', icon: Building2 },
-    { label: 'Plans & Subscriptions', href: '/seller/dashboard?tab=membership', icon: Crown },
-    { label: 'Messages', href: '/seller/dashboard?tab=messages', icon: MessageSquare },
-    { label: 'Business Verification', href: '/seller/dashboard?tab=verification', icon: Shield },
-    { label: 'Settings', href: '/seller/settings', icon: Settings },
-  ];
-
-  const staffNav: NavItem[] = [
-    { label: 'Staff Portal', href: '/staff/dashboard', icon: LayoutDashboard },
-    { label: 'Browse Marketplace', href: '/find-work', icon: Search },
-    { label: 'Start Client Intake', href: '/start-project', icon: PlusCircle },
+    { label: 'Home', href: '/customer/dashboard', icon: LayoutDashboard },
+    { label: 'Speak your need', href: '/start', icon: Mic },
+    { label: 'Order a service', href: '/services', icon: LayoutGrid },
+    { label: 'My orders', href: '/orders', icon: Package },
+    { label: 'Settings', href: '/customer/settings', icon: Settings },
   ];
 
   const adminNav: NavItem[] = [
-    { label: 'Overview & Users', href: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Internal Staff Directory', href: '/admin/dashboard?tab=staff', icon: Users },
-    { label: 'Matching & Skills', href: '/admin/dashboard?tab=matching', icon: Award },
-    { label: 'ID Card Center', href: '/admin/hr/id-cards', icon: CreditCard },
-    { label: 'Offer Letters', href: '/admin/hr/offer-letters', icon: FileCheck },
-    { label: 'Portfolio Queue', href: '/admin/dashboard?tab=portfolio', icon: CheckCircle },
-    { label: 'Projects & Moderation', href: '/admin/dashboard?tab=projects', icon: FolderKanban },
-    { label: 'Brand & AI Settings', href: '/admin/dashboard?tab=brand', icon: Settings },
-    { label: 'AI Orchestrator', href: '/admin/dashboard?tab=ai-agents', icon: Bot },
-    { label: 'Developer Ecosystem', href: '/admin/dashboard?tab=developer', icon: Code },
-    { label: 'Platform Health', href: '/admin/dashboard?tab=governance', icon: Activity },
-    { label: 'Categories', href: '/admin/dashboard?tab=categories', icon: Layers },
+    { label: 'Orders', href: '/admin/dashboard?tab=orders', icon: Package },
+    { label: 'Verification queue', href: '/admin/dashboard?tab=verification', icon: Shield },
+    { label: 'Customers', href: '/admin/dashboard?tab=customers', icon: Users },
+    { label: 'Freelancers', href: '/admin/dashboard?tab=freelancers', icon: UserCheck },
+    { label: 'Services & packages', href: '/admin/dashboard?tab=services', icon: LayoutGrid },
+    { label: 'All accounts', href: '/admin/dashboard?tab=users', icon: FileCheck },
+    { label: 'Finance', href: '/admin/dashboard?tab=finance', icon: CreditCard },
+    { label: 'Disputes', href: '/admin/dashboard?tab=disputes', icon: MessageSquare },
+    { label: 'Brand settings', href: '/admin/dashboard?tab=brand', icon: Settings },
+    { label: 'Platform health', href: '/admin/dashboard?tab=governance', icon: Activity },
+    { label: 'System check', href: '/admin/dashboard?tab=system', icon: CheckCircle },
   ];
 
-  const currentNav =
-    role === 'admin'
-      ? adminNav
-      : role === 'seller'
-      ? sellerNav
-      : role === 'staff'
-      ? staffNav
-      : freelancerNav;
+  const currentNav = role === 'admin' ? adminNav : role === 'seller' ? sellerNav : freelancerNav;
 
   const displayName = user ? `${user.firstName} ${user.lastName}` : 'DDS Expo AI User';
   const currentSectionLabel = (() => {
-    const here = location.pathname + location.search;
-    const match = currentNav.find((item) => item.href === here);
-    if (match) return match.label;
-    const pathMatch = currentNav.find((item) => item.href === location.pathname);
-    return pathMatch ? pathMatch.label : 'Overview';
+    const tab = (new URLSearchParams(location.search).get('tab') || '').toLowerCase();
+    const byTab = tab && currentNav.find((item) => item.href.includes('?') && new URLSearchParams(item.href.split('?')[1]).get('tab') === tab);
+    if (byTab) return byTab.label;
+    const pathMatch = currentNav.find(
+      (item) => !item.href.includes('?') && (item.href === location.pathname || location.pathname.startsWith(`${item.href}/`))
+    );
+    return pathMatch ? pathMatch.label : role === 'admin' ? 'Orders' : 'Home';
   })();
-  const roleBadge = user?.role || role.toUpperCase();
+  const roleBadge = (user?.role || role.toUpperCase()) === 'SELLER' || role === 'seller' ? 'Customer' : role === 'admin' ? 'Admin' : 'Freelancer';
 
   return (
     <div className="min-h-screen bg-brand-surface text-brand-ink flex">
@@ -172,17 +148,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children
 
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {currentNav.map((item) => {
-            const currentUrl = location.pathname + location.search;
-            const isMatch =
-              currentUrl === item.href ||
-              (location.pathname === item.href && !location.search && !item.href.includes('?'));
+            const [hrefPath, hrefQuery] = item.href.split('?');
+            const currentTab = (new URLSearchParams(location.search).get('tab') || '').toLowerCase();
+            const isMatch = hrefQuery
+              ? location.pathname === hrefPath &&
+                (currentTab === new URLSearchParams(hrefQuery).get('tab') ||
+                  (!currentTab && role === 'admin' && hrefQuery === 'tab=orders'))
+              : location.pathname === hrefPath || location.pathname.startsWith(`${hrefPath}/`);
             const Icon = item.icon;
             return (
               <Link
                 key={item.label}
                 to={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors group ${
+                aria-current={isMatch ? 'page' : undefined}
+                className={`flex items-center justify-between px-3 py-2.5 min-h-11 text-sm font-medium rounded-lg transition-colors group ${
                   isMatch
                     ? 'bg-brand-lavender text-brand-deep font-semibold shadow-2xs'
                     : 'text-brand-border hover:text-white hover:bg-white/10'
@@ -216,7 +196,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children
             className="flex items-center gap-2 px-3 py-2 text-xs text-brand-border hover:text-white rounded-lg hover:bg-white/10 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Return to Marketplace</span>
+            <span>Back to website</span>
           </Link>
           <button
             type="button"
@@ -244,7 +224,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children
               <BrandLogo variant="compact" height={26} />
             </div>
             <div className="hidden sm:flex items-center gap-2 text-xs text-brand-muted">
-              <span className="capitalize font-semibold text-brand-ink">{role} Workspace</span>
+              <span className="font-semibold text-brand-ink">{role === 'seller' ? 'Customer' : role === 'admin' ? 'Admin portal' : 'Freelancer'}</span>
               <ChevronRight className="w-3.5 h-3.5 text-brand-lilac" />
               <span className="text-brand-muted">{currentSectionLabel}</span>
             </div>

@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { verifyUserPassword, setUserPassword } from '../services/auth/passwords';
 import { db } from '../models/db';
 import {
   freelancerRegisterSchema,
@@ -255,10 +256,23 @@ export async function login(req: Request, res: Response): Promise<void> {
 
     const user = db.findUserByEmail(email);
     if (!user) {
+      console.warn(`[login] no account for ${email.trim().toLowerCase()}`);
       res.status(401).json({
         success: false,
-        message: 'Incorrect email or password.',
-        code: 'INVALID_CREDENTIALS',
+        // On a live site we never reveal whether an email is registered.
+        message: config.isProduction
+          ? 'Incorrect email or password.'
+          : `No account exists for ${email.trim().toLowerCase()} in this database. Create an account, or run "npm run seed:demo" for the demo logins.`,
+        code: config.isProduction ? 'INVALID_CREDENTIALS' : 'NO_SUCH_ACCOUNT',
+      });
+      return;
+    }
+
+    if ((user.role as string) === 'STAFF') {
+      res.status(403).json({
+        success: false,
+        message: 'Staff logins have been removed. Please sign in as a customer or freelancer.',
+        code: 'ROLE_RETIRED',
       });
       return;
     }
@@ -281,8 +295,9 @@ export async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const isMatch = await comparePassword(password, user.passwordHash);
+    const isMatch = await verifyUserPassword(user, password);
     if (!isMatch) {
+      console.warn(`[login] wrong password for ${user.email}`);
       db.createAuditLog({
         userEmail: email,
         action: 'FAILED_LOGIN_ATTEMPT',
@@ -292,7 +307,9 @@ export async function login(req: Request, res: Response): Promise<void> {
 
       res.status(401).json({
         success: false,
-        message: 'Incorrect email or password.',
+        message: config.isProduction
+          ? 'Incorrect email or password.'
+          : 'Wrong password for this account. Demo passwords are listed in DEMO_LOGINS.md (they are case-sensitive).',
         code: 'INVALID_CREDENTIALS',
       });
       return;
@@ -333,8 +350,6 @@ export async function login(req: Request, res: Response): Promise<void> {
       profile = db.findFreelancerProfileByUserId(user.id);
     } else if (user.role === 'SELLER') {
       profile = db.findSellerProfileByUserId(user.id);
-    } else if (user.role === 'STAFF') {
-      profile = db.getInternalStaffByUserId(user.id);
     }
 
     res.json({
@@ -461,8 +476,6 @@ export async function getCurrentUser(req: AuthenticatedRequest, res: Response): 
     profile = db.findFreelancerProfileByUserId(req.user.id);
   } else if (req.user.role === 'SELLER') {
     profile = db.findSellerProfileByUserId(req.user.id);
-  } else if (req.user.role === 'STAFF') {
-    profile = db.getInternalStaffByUserId(req.user.id);
   }
 
   res.json({
@@ -545,8 +558,17 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
     return;
   }
 
-  const passwordHash = await hashPassword(newPassword);
-  db.updateUser(user.id, { passwordHash });
+  try {
+    await setUserPassword(user, newPassword);
+  } catch (err) {
+    console.error('[password] reset could not be saved to Supabase:', (err as Error)?.message || err);
+    res.status(503).json({
+      success: false,
+      message: 'Your password could not be saved right now. Please try again in a minute.',
+      code: 'PASSWORD_STORE_UNAVAILABLE',
+    });
+    return;
+  }
   db.markPasswordResetTokenUsed(token);
   db.removeUserSessions(user.id); // Invalidate all prior sessions
 
@@ -599,7 +621,7 @@ export async function changePassword(req: AuthenticatedRequest, res: Response): 
     return;
   }
 
-  const isMatch = await comparePassword(currentPassword, req.user.passwordHash);
+  const isMatch = await verifyUserPassword(req.user, currentPassword);
   if (!isMatch) {
     res.status(400).json({
       success: false,
@@ -610,11 +632,18 @@ export async function changePassword(req: AuthenticatedRequest, res: Response): 
   }
 
   const wasBootstrap = Boolean(req.user.mustChangePassword);
-  const passwordHash = await hashPassword(newPassword);
-  const updatedUser = db.updateUser(req.user.id, {
-    passwordHash,
-    mustChangePassword: false,
-  });
+  let updatedUser;
+  try {
+    updatedUser = await setUserPassword(req.user, newPassword, { mustChangePassword: false });
+  } catch (err) {
+    console.error('[password] change could not be saved to Supabase:', (err as Error)?.message || err);
+    res.status(503).json({
+      success: false,
+      message: 'Your password could not be saved right now. Please try again in a minute.',
+      code: 'PASSWORD_STORE_UNAVAILABLE',
+    });
+    return;
+  }
 
   db.createAuditLog({
     userId: req.user.id,

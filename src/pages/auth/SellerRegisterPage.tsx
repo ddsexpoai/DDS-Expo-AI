@@ -68,7 +68,7 @@ export const SellerRegisterPage: React.FC = () => {
       });
 
       // Redirect to seller onboarding per Section 12
-      navigate('/seller/onboarding', { state: { from: (location.state as any)?.from } });
+      navigate('/customer/onboarding', { state: { from: (location.state as any)?.from } });
     } catch (err) {
       // Error handled by AuthContext
     }
@@ -97,7 +97,7 @@ export const SellerRegisterPage: React.FC = () => {
             <label className="text-xs font-semibold text-brand-ink block">Account Classification</label>
             <div className="grid grid-cols-2 gap-1.5">
               {[
-                { type: 'INDIVIDUAL', label: 'Individual Client' },
+                { type: 'INDIVIDUAL', label: 'Individual' },
                 { type: 'STARTUP', label: 'Funded Startup' },
                 { type: 'BUSINESS', label: 'Growing Business' },
                 { type: 'COMPANY', label: 'Enterprise / Corp' },
@@ -200,7 +200,15 @@ export const SellerRegisterPage: React.FC = () => {
                   className="rounded accent-brand-primary text-brand-primary focus:ring-brand-primary mt-0.5"
                 />
                 <span>
-                  Yes, I understand and agree to the DDS Expo AI Terms of Service and Escrow Rules.
+                  Yes, I agree to the DDS Expo AI{' '}
+                  <Link to="/terms" target="_blank" className="font-bold text-brand-primary underline">
+                    Terms &amp; Conditions
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" target="_blank" className="font-bold text-brand-primary underline">
+                    Privacy Policy
+                  </Link>
+                  .
                 </span>
               </label>
               {validationErrors.terms && (
@@ -216,7 +224,7 @@ export const SellerRegisterPage: React.FC = () => {
               isLoading={isLoading}
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              Create Client Account
+              Create Customer Account
             </Button>
           </form>
 

@@ -27,9 +27,12 @@ Configure all secrets exclusively in the server environment (never commit secret
 | `AI_FALLBACK_MODEL` | Optional (default `gemini-3.8-flash`) | Used automatically if Google reports `AI_MODEL` as unavailable |
 | `GEMINI_API_KEY` | Required for Voice AI | Enables Gemini transcription (`gemini-3.5-transcribe`) and brief extraction (`gemini-4-hydrogen`); manual brief builder remains available if unset |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | Optional (for escrow checkout) | Real payment gateway integration (explicitly reports `503` if unconfigured) |
-| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` or `SMTP_WEBHOOK_URL` | Optional (for offer letter & alert emails) | Real outbound email delivery; delivery log records `PENDING_PROVIDER_CONFIG` if unconfigured |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` or `SMTP_WEBHOOK_URL` | Optional (for alert emails) | Real outbound email delivery; delivery log records `PENDING_PROVIDER_CONFIG` if unconfigured |
 | `SMS_WEBHOOK_URL` | Optional (for phone OTP delivery) | External SMS provider webhook; OTP endpoint requires real configuration rather than mock codes |
 | `AUDIO_RETENTION_DAYS` | Optional (default `7`) | Retention window before automated sweep deletes expired intake audio files |
+| `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Recommended | Logins in Supabase Auth, uploads in a private Supabase Storage bucket (see SUPABASE_SETUP.md). Use Supabase Pro for a live site (free projects pause after a quiet week and have no backups). |
+| `ORDER_ACCEPT_WINDOW_MINUTES` | Optional (default `120`) | Minutes a matched freelancer has to accept before the order moves to the next verified freelancer |
+| `ORDER_AUTO_COMPLETE_HOURS` | Optional (default `72`) | Hours after delivery before an order is marked received automatically |
 
 ---
 

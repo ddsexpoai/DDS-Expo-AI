@@ -164,7 +164,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify({ email, password, expectedRole }),
       });
 
-      const json = await res.json();
+      let json: any = null;
+      try {
+        json = await res.json();
+      } catch {
+        json = {
+          success: false,
+          message:
+            res.status === 429
+              ? 'Too many sign-in attempts. Please wait one minute and try again.'
+              : `The server did not answer properly (HTTP ${res.status}). Make sure "npm run dev" is running and look at its window for errors.`,
+        };
+      }
       if (!res.ok || !json.success) {
         const msg = json.message || 'Login failed. Please check your credentials.';
         setError(msg);
@@ -179,8 +190,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return loggedUser;
     } catch (err: unknown) {
       const e = err as Error;
-      setError(e.message);
-      throw e;
+      const msg =
+        e instanceof TypeError
+          ? 'Cannot reach the DDS Expo server. Make sure "npm run dev" is running, then try again.'
+          : e.message;
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setIsLoading(false);
     }
@@ -227,7 +242,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/auth/seller/register', {
+      const res = await fetch('/api/auth/customer/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

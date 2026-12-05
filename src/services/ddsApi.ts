@@ -29,6 +29,11 @@ export interface BrandSettings {
   supportEmail: string;
   hrSignatoryName?: string;
   hrSignatoryTitle?: string;
+  /** Shown in the Privacy Policy and Terms (Indian law requires a grievance officer). */
+  supportPhone?: string;
+  grievanceOfficerName?: string;
+  grievanceOfficerEmail?: string;
+  jurisdictionCity?: string;
   websiteDisplay: string;
   socialHandle: string;
   socialLinks: Record<string, string>;
@@ -338,31 +343,6 @@ export const ddsApi = {
     return handleJson(res);
   },
 
-  async getStaffPortal() {
-    const res = await fetch('/api/execution/staff/me', { headers: getHeaders(), credentials: 'include' });
-    return handleJson(res);
-  },
-
-  async updateStaffAvailability(payload: any) {
-    const res = await fetch('/api/execution/staff/me/availability', {
-      method: 'PUT',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    return handleJson(res);
-  },
-
-  async respondToOffer(offerId: string, decision: 'ACCEPTED' | 'DECLINED', note?: string) {
-    const res = await fetch(`/api/execution/offers/${offerId}/respond`, {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify({ decision, note }),
-    });
-    return handleJson(res);
-  },
-
   // --- HR, Governance & Admin Settings ---
   async updateBrandSettings(payload: any) {
     const res = await fetch('/api/hr/brand', {
@@ -409,119 +389,6 @@ export const ddsApi = {
       method: 'DELETE',
       headers: getHeaders(),
       credentials: 'include',
-    });
-    return handleJson(res);
-  },
-
-  async listInternalStaff(q = '') {
-    const res = await fetch(`/api/hr/staff${q ? `?q=${encodeURIComponent(q)}` : ''}`, {
-      headers: getHeaders(),
-      credentials: 'include',
-    });
-    return handleJson<any[]>(res);
-  },
-
-  async createInternalStaff(payload: any) {
-    const res = await fetch('/api/hr/staff', {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    return handleJson(res);
-  },
-
-  async updateInternalStaff(id: string, payload: any) {
-    const res = await fetch(`/api/hr/staff/${id}`, {
-      method: 'PUT',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    return handleJson(res);
-  },
-
-  async getNextEmployeeIdPreview(level: string, joiningDate: string) {
-    const res = await fetch(
-      `/api/hr/id-cards/next-id?level=${encodeURIComponent(level)}&joiningDate=${encodeURIComponent(joiningDate)}`,
-      { headers: getHeaders(), credentials: 'include' }
-    );
-    return handleJson<{ employeeId: string; serialNumber: number }>(res);
-  },
-
-  async listIdCards(staffId?: string) {
-    const res = await fetch(`/api/hr/id-cards${staffId ? `?staffId=${encodeURIComponent(staffId)}` : ''}`, {
-      headers: getHeaders(),
-      credentials: 'include',
-    });
-    return handleJson<any[]>(res);
-  },
-
-  async issueIdCard(payload: any) {
-    const res = await fetch('/api/hr/id-cards', {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    return handleJson(res);
-  },
-
-  async revokeIdCard(cardId: string, reason: string) {
-    const res = await fetch(`/api/hr/id-cards/${cardId}/revoke`, {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify({ reason }),
-    });
-    return handleJson(res);
-  },
-
-  async getIdCardExpiryAlerts() {
-    const res = await fetch('/api/hr/id-cards/expiry-alerts', { headers: getHeaders(), credentials: 'include' });
-    return handleJson<any[]>(res);
-  },
-
-  async listOfferTemplates() {
-    const res = await fetch('/api/hr/offer-templates', { headers: getHeaders(), credentials: 'include' });
-    return handleJson<any[]>(res);
-  },
-
-  async saveOfferTemplate(payload: any) {
-    const res = await fetch('/api/hr/offer-templates', {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    return handleJson(res);
-  },
-
-  async listOfferLetters(status?: string) {
-    const res = await fetch(`/api/hr/offer-letters${status ? `?status=${encodeURIComponent(status)}` : ''}`, {
-      headers: getHeaders(),
-      credentials: 'include',
-    });
-    return handleJson<any[]>(res);
-  },
-
-  async saveOfferLetter(payload: any, existingId?: string) {
-    const url = existingId ? `/api/hr/offer-letters/${existingId}` : '/api/hr/offer-letters';
-    const res = await fetch(url, {
-      method: existingId ? 'PUT' : 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    return handleJson(res);
-  },
-
-  async transitionOfferLetter(id: string, action: 'submit-review' | 'approve' | 'issue' | 'revoke', note?: string) {
-    const res = await fetch(`/api/hr/offer-letters/${id}/${action}`, {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-      body: JSON.stringify({ note }),
     });
     return handleJson(res);
   },

@@ -15,13 +15,8 @@ import projectRoutes from './server/src/routes/projectRoutes';
 import proposalRoutes from './server/src/routes/proposalRoutes';
 import categoryRoutes from './server/src/routes/categoryRoutes';
 import savedProjectRoutes from './server/src/routes/savedProjectRoutes';
-import paymentRoutes from './server/src/routes/paymentRoutes';
 import contractRoutes from './server/src/routes/contractRoutes';
 import milestoneRoutes from './server/src/routes/milestoneRoutes';
-import walletRoutes from './server/src/routes/walletRoutes';
-import withdrawalRoutes from './server/src/routes/withdrawalRoutes';
-import invoiceRoutes from './server/src/routes/invoiceRoutes';
-import refundRoutes from './server/src/routes/refundRoutes';
 import conversationRoutes from './server/src/routes/conversationRoutes';
 import notificationRoutes from './server/src/routes/notificationRoutes';
 import reviewRoutes from './server/src/routes/reviewRoutes';
@@ -34,7 +29,6 @@ import verificationRoutes from './server/src/routes/verificationRoutes';
 import aiRoutes from './server/src/routes/aiRoutes';
 import automationRoutes from './server/src/routes/automationRoutes';
 import organizationRoutes from './server/src/routes/organizationRoutes';
-import subscriptionRoutes from './server/src/routes/subscriptionRoutes';
 import collaborationRoutes from './server/src/routes/collaborationRoutes';
 import reputationRoutes from './server/src/routes/reputationRoutes';
 import referralRoutes from './server/src/routes/referralRoutes';
@@ -50,6 +44,14 @@ import intakeRoutes from './server/src/routes/intakeRoutes';
 import matchingRoutes from './server/src/routes/matchingRoutes';
 import executionRoutes from './server/src/routes/executionRoutes';
 import hrRoutes from './server/src/routes/hrRoutes';
+import marketRoutes from './server/src/routes/marketRoutes';
+import { startOrderSweep } from './server/src/services/market/orderEngine';
+import { startDatabaseMirror } from './server/src/services/supabase/database';
+import { printSupabaseDiagnostics, printAdminStatus } from './server/src/services/startupReport';
+import { supabaseEnabled } from './server/src/services/supabase/supabase';
+import { supabaseAuth } from './server/src/services/supabase/supabaseAuth';
+import { fileStorage } from './server/src/services/supabase/fileStorage';
+import { ensureDemoAccounts, printDemoAccounts, demoAccountsAllowed, DEMO_ACCOUNT_ROWS, removeDemoAccounts } from './server/src/demo/demoAccounts';
 import { getPublicBrandSettings } from './server/src/controllers/hrController';
 import { getPublicMarketplaceStats } from './server/src/controllers/executionController';
 
@@ -92,8 +94,56 @@ async function startServer() {
     fs.mkdirSync(config.privateStorageDir, { recursive: true });
   }
 
-  // Ensure SQLite schema, HR taxonomy, brand settings, and optional initial admin bootstrap are initialized
+  // Supabase: say exactly what is (or is not) connected, without printing any secret
+  printSupabaseDiagnostics();
+
+  // Supabase tables: create/check them and, if this server is empty, restore from Supabase first
+  if (supabaseEnabled()) {
+    await Promise.race([
+      startDatabaseMirror((m) => console.log(m)),
+      new Promise((resolve) => setTimeout(resolve, 25_000)),
+    ]).catch((err) => console.error('[supabase] table start-up problem:', err?.message || err));
+  }
+
+  // Test accounts are only created on request (npm run seed:demo). Otherwise any left over are removed.
+  const wantDemo = !config.isProduction && process.env.CREATE_TEST_LOGINS === 'true';
+  const keepDemo = wantDemo || process.env.ALLOW_DEMO_ACCOUNTS === 'true';
+  if (!keepDemo) {
+    const removed = await removeDemoAccounts().catch(() => 0);
+    if (removed) console.log(`[accounts] Removed ${removed} old test account(s) and their test orders.`);
+  }
+
+  // Ensure SQLite schema, brand settings, and the first admin (ADMIN_BOOTSTRAP_EMAIL / ADMIN_BOOTSTRAP_PASSWORD)
   await db.seedDefaultUsersIfEmpty();
+  printAdminStatus();
+
+  // Where logins and uploaded files are kept
+  if (supabaseEnabled()) {
+    console.log(
+      `[supabase] Connected to ${config.supabase.url}. Logins → Supabase Auth, files → private bucket "${config.supabase.bucket}", records → Supabase tables.`
+    );
+    void (async () => {
+      try {
+        await fileStorage.ensureBucket();
+        console.log('[supabase] Storage bucket ready.');
+      } catch (err) {
+        console.error('[supabase] Storage problem:', (err as Error)?.message || err, '— files stay on this server until it is fixed.');
+      }
+      await supabaseAuth.migrateAll().catch((err) => console.error('[supabase] account copy failed:', err?.message || err));
+      await fileStorage.migrateLocalFiles().catch((err) => console.error('[supabase] file copy failed:', err?.message || err));
+    })();
+  }
+
+  if (wantDemo) {
+    try {
+      const state = await ensureDemoAccounts();
+      printDemoAccounts(
+        state === 'ok' ? 'Test logins (CREATE_TEST_LOGINS=true, this computer only):' : 'Test logins were created (this computer only):'
+      );
+    } catch (err) {
+      console.error('[demo] could not prepare test logins:', (err as Error)?.message || err);
+    }
+  }
 
   if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_ACCOUNTS === 'true') {
     console.warn(
@@ -101,6 +151,9 @@ async function startServer() {
         'Use this only for local testing and remove it before deploying. ***\n'
     );
   }
+
+  // Orders: re-match expired requests and auto-complete delivered orders
+  startOrderSweep();
 
   // Trigger initial background sweep on boot
   automationService.runPeriodicSweep().catch((err) => {
@@ -117,8 +170,20 @@ async function startServer() {
   app.use('/api/matching', matchingRoutes);
   app.use('/api/execution', executionRoutes);
   app.use('/api/hr', hrRoutes);
+  app.use('/api/market', marketRoutes);
+  // No payments on the website: prices and payment are agreed by the DDS team on a call.
+  // (The old payment, wallet, withdrawal, invoice, refund and subscription APIs are switched off.)
 
   // Core Auth & Marketplace Routes
+  // Test logins for the sign-in pages: only on this computer in development (never on a live site)
+  app.get('/api/auth/demo-accounts', (_req, res) => {
+    if (!demoAccountsAllowed()) {
+      res.status(404).json({ success: false, message: 'Not found', code: 'NOT_FOUND' });
+      return;
+    }
+    const present = DEMO_ACCOUNT_ROWS.filter((r) => db.findUserByEmail(r.email));
+    res.json({ success: true, data: present });
+  });
   app.use('/api/auth', authRoutes);
   app.use('/api/freelancers', freelancerRoutes);
   app.use('/api/sellers', sellerRoutes);
@@ -129,13 +194,8 @@ async function startServer() {
   app.use('/api/saved-projects', savedProjectRoutes);
 
   // Financial Routes
-  app.use('/api/payments', paymentRoutes);
   app.use('/api/contracts', contractRoutes);
   app.use('/api/milestones', milestoneRoutes);
-  app.use('/api/wallet', walletRoutes);
-  app.use('/api/withdrawals', withdrawalRoutes);
-  app.use('/api/invoices', invoiceRoutes);
-  app.use('/api/refunds', refundRoutes);
 
   // Communication & Trust Routes
   app.use('/api/conversations', conversationRoutes);
@@ -156,7 +216,6 @@ async function startServer() {
 
   // Organizations & Growth Routes
   app.use('/api/organizations', organizationRoutes);
-  app.use('/api/subscriptions', subscriptionRoutes);
   app.use('/api/collaboration', collaborationRoutes);
   app.use('/api/reputation', reputationRoutes);
   app.use('/api/referrals', referralRoutes);
@@ -189,6 +248,11 @@ async function startServer() {
         smsConfigured: config.integrations.sms.configured,
       },
     });
+  });
+
+  // Unknown API addresses get a JSON 404 instead of the website page
+  app.use('/api', (_req: express.Request, res: express.Response) => {
+    res.status(404).json({ success: false, message: 'Not found', code: 'NOT_FOUND' });
   });
 
   // Global API error handler

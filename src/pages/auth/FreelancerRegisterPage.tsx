@@ -39,7 +39,7 @@ export const FreelancerRegisterPage: React.FC = () => {
       errs.confirmPassword = 'Passwords do not match';
     }
     if (!agreeTerms) {
-      errs.terms = 'You must agree to the Terms of Service';
+      errs.terms = 'You must agree to the Terms & Conditions';
     }
     setValidationErrors(errs);
     return Object.keys(errs).length === 0;
@@ -79,7 +79,7 @@ export const FreelancerRegisterPage: React.FC = () => {
             Sign up to find work you love
           </h1>
           <p className="text-xs text-brand-muted">
-            Create your freelancer account and get matched with top client projects.
+            Create your freelancer account and get orders from customers automatically once DDS verifies you.
           </p>
         </div>
 
@@ -160,7 +160,15 @@ export const FreelancerRegisterPage: React.FC = () => {
                   className="rounded accent-brand-primary text-brand-primary focus:ring-brand-primary mt-0.5"
                 />
                 <span>
-                  Yes, I understand and agree to the DDS Expo AI Terms of Service and Privacy Policy.
+                  Yes, I agree to the DDS Expo AI{' '}
+                  <Link to="/terms" target="_blank" className="font-bold text-brand-primary underline">
+                    Terms &amp; Conditions
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" target="_blank" className="font-bold text-brand-primary underline">
+                    Privacy Policy
+                  </Link>
+                  .
                 </span>
               </label>
               {validationErrors.terms && (

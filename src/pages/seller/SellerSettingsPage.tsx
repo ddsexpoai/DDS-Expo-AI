@@ -326,9 +326,8 @@ export const SellerSettingsPage: React.FC = () => {
             </h3>
             <div className="space-y-3 text-xs">
               {[
-                { title: 'New Proposals Received', desc: 'Instant email alert whenever a freelancer applies to your active project.' },
-                { title: 'Milestone Delivery Submissions', desc: 'Notified when work drafts or deliverables are submitted for review.' },
-                { title: 'Escrow Receipts & Billing Statements', desc: 'Monthly summary invoices and milestone release receipts.' },
+                { title: 'Order updates', desc: 'When the DDS team calls, a freelancer starts, or your work is delivered.' },
+                { title: 'Messages', desc: 'When your freelancer or the DDS team sends you a message.' },
               ].map((item, idx) => (
                 <label key={idx} className="flex items-start gap-3 p-3 rounded-lg border border-brand-border hover:bg-brand-surface cursor-pointer">
                   <input type="checkbox" defaultChecked className="rounded accent-brand-primary mt-0.5" />

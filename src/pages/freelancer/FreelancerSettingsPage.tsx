@@ -232,24 +232,7 @@ export const FreelancerSettingsPage: React.FC = () => {
                 value={professionalTitle}
                 onChange={(e) => setProfessionalTitle(e.target.value)}
               />
-              <div>
-                <label htmlFor="settings-hourly-rate" className="block text-xs font-semibold text-brand-muted mb-1.5">
-                  Hourly Rate (₹/hr)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-subtle text-xs" aria-hidden="true">₹</span>
-                  <input
-                    id="settings-hourly-rate"
-                    type="number"
-                    min="100"
-                    max="10000"
-                    step="50"
-                    value={hourlyRate}
-                    onChange={(e) => setHourlyRate(Number(e.target.value))}
-                    className="w-full pl-7 pr-3 py-2 text-xs border border-brand-border rounded-lg focus:outline-none focus:border-brand-primary"
-                  />
-                </div>
-              </div>
+
             </div>
 
             <div>
@@ -331,9 +314,8 @@ export const FreelancerSettingsPage: React.FC = () => {
             </h3>
             <div className="space-y-3 text-xs">
               {[
-                { title: 'Project Proposals & Messages', desc: 'Receive instant notifications when clients message you or accept proposals.' },
-                { title: 'Escrow Milestone Releases', desc: 'Get notified immediately when milestone funds are deposited or released.' },
-                { title: 'Matching Project Alerts', desc: 'Daily digest of newly posted contracts matching your skills.' },
+                { title: 'Orders & Messages', desc: 'Receive instant notifications when customers message you or send new order requests.' },
+                { title: 'Verification updates', desc: 'When the DDS team reviews your documents or schedules a call.' },
               ].map((item, idx) => (
                 <label key={idx} className="flex items-start gap-3 p-3 rounded-lg border border-brand-border hover:bg-brand-surface cursor-pointer">
                   <input type="checkbox" defaultChecked className="rounded accent-brand-primary mt-0.5" />
@@ -354,7 +336,7 @@ export const FreelancerSettingsPage: React.FC = () => {
               Deactivate Account
             </h3>
             <p className="text-xs text-brand-muted leading-relaxed">
-              Deactivating your account prevents public profile discovery and blocks future logins. Historical project milestones, escrow receipts, and review records are preserved in accordance with platform compliance rules.
+              Deactivating your account prevents public profile discovery and blocks future logins. Your past orders and reviews are kept as the Privacy Policy explains.
             </p>
 
             {confirmDeactivate ? (

@@ -32,7 +32,7 @@ export const SellerOnboardingPage: React.FC = () => {
   const routerLocation = useLocation();
   const returnTo = (() => {
     const from = (routerLocation.state as any)?.from;
-    return from?.pathname ? `${from.pathname}${from.search || ''}` : '/seller/dashboard';
+    return from?.pathname ? `${from.pathname}${from.search || ''}` : '/customer/dashboard';
   })();
 
   const [step, setStep] = useState(1);
@@ -90,7 +90,7 @@ export const SellerOnboardingPage: React.FC = () => {
       navigate(returnTo);
     } catch (err: unknown) {
       const e = err as Error;
-      setError(e.message || 'Failed to complete client onboarding.');
+      setError(e.message || 'Could not save your details. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -108,7 +108,7 @@ export const SellerOnboardingPage: React.FC = () => {
           <div className="inline-flex flex-col items-center gap-1.5">
             <BrandLogo variant="primary" height={34} />
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-primary">
-              Client Profile Setup
+              Your business details
             </span>
           </div>
           <h1 className="text-2xl font-extrabold text-brand-ink tracking-tight">

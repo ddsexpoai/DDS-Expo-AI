@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { fileStorage } from '../services/supabase/fileStorage';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -7,6 +8,7 @@ import { authenticate, AuthenticatedRequest, hasAdminPermission } from '../middl
 import { uploadAvatar, uploadProjectAttachment } from '../middleware/uploadMiddleware';
 import { sqliteStore } from '../models/sqliteStore';
 import { db } from '../models/db';
+import { marketStore } from '../models/marketStore';
 import { ProtectedFileRecord } from '../types';
 
 const router = Router();
@@ -48,6 +50,18 @@ function canUserAccessFile(req: AuthenticatedRequest, file: ProtectedFileRecord)
 
   if (file.scope === 'AVATAR') {
     return true;
+  }
+
+  // Verification documents are private to the freelancer and DDS admins.
+  if (file.scope === 'KYC_DOCUMENT') {
+    return false;
+  }
+
+  // Order files are shared between the order's customer and its current freelancer.
+  if (file.scope === 'ORDER_FILE' || file.scope === 'VOICE_NOTE') {
+    if (!file.orderId) return false;
+    const order = marketStore.getOrder(file.orderId);
+    return Boolean(order && (order.customerId === user.id || order.freelancerId === user.id));
   }
 
   if (file.scope === 'HR_PHOTO' || file.scope === 'HR_DOCUMENT') {
@@ -97,7 +111,7 @@ router.post(
   '/upload',
   authenticate,
   uploadProjectAttachment.single('file'),
-  (req: AuthenticatedRequest, res: Response) => {
+  async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.file || !req.user) {
         res.status(400).json({ success: false, message: 'No file uploaded.' });
@@ -135,7 +149,7 @@ router.post(
         storageFilename: req.file.filename,
         createdAt: new Date().toISOString(),
       };
-      sqliteStore.saveProtectedFile(record);
+      await fileStorage.store(record);
 
       res.status(201).json({
         success: true,
@@ -158,7 +172,7 @@ router.post(
   '/avatar',
   authenticate,
   uploadAvatar.single('file'),
-  (req: AuthenticatedRequest, res: Response) => {
+  async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.file || !req.user) {
         res.status(400).json({ success: false, message: 'No image file uploaded.' });
@@ -180,7 +194,7 @@ router.post(
         storageFilename: req.file.filename,
         createdAt: new Date().toISOString(),
       };
-      sqliteStore.saveProtectedFile(record);
+      await fileStorage.store(record);
 
       res.status(201).json({
         success: true,
@@ -226,7 +240,7 @@ router.get('/:id', (req: AuthenticatedRequest, res: Response) => {
   }
 
   if (file.scope === 'AVATAR') {
-    serveFileFromPrivateDisk(file, res);
+    void serveFileFromPrivateDisk(file, res);
     return;
   }
 
@@ -234,7 +248,7 @@ router.get('/:id', (req: AuthenticatedRequest, res: Response) => {
   const exp = typeof req.query.exp === 'string' ? req.query.exp : undefined;
 
   if (verifySignedFileToken(file.id, token, exp)) {
-    serveFileFromPrivateDisk(file, res);
+    void serveFileFromPrivateDisk(file, res);
     return;
   }
 
@@ -243,31 +257,39 @@ router.get('/:id', (req: AuthenticatedRequest, res: Response) => {
       res.status(403).json({ success: false, message: 'Access denied to protected file.' });
       return;
     }
-    serveFileFromPrivateDisk(file, res);
+    void serveFileFromPrivateDisk(file, res);
   });
 });
 
-function serveFileFromPrivateDisk(file: ProtectedFileRecord, res: Response) {
-  const resolvedBase = path.resolve(config.privateStorageDir);
-  const targetPath = path.resolve(resolvedBase, path.basename(file.storageFilename));
-  if (!targetPath.startsWith(resolvedBase) || !fs.existsSync(targetPath)) {
-    res.status(404).json({ success: false, message: 'Stored file missing on disk.' });
+async function serveFileFromPrivateDisk(file: ProtectedFileRecord, res: Response) {
+  let bytes: Buffer | null = null;
+  try {
+    bytes = await fileStorage.read(file);
+  } catch (err) {
+    console.warn(`[files] could not read ${file.id}:`, (err as Error)?.message || err);
+  }
+  if (!bytes) {
+    res.status(404).json({ success: false, message: 'This file could not be found in storage.' });
     return;
   }
 
   const isInlineSafe =
-    file.mimeType.startsWith('image/') ||
+    (file.mimeType.startsWith('image/') && file.mimeType !== 'image/svg+xml') ||
     file.mimeType.startsWith('audio/') ||
+    file.mimeType.startsWith('video/') ||
     file.mimeType === 'application/pdf';
   const safeName = file.originalName.replace(/["\r\n]/g, '_');
 
   res.setHeader('Content-Type', file.mimeType || 'application/octet-stream');
+  res.setHeader('Content-Length', String(bytes.length));
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  if (file.mimeType === 'image/svg+xml') res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
   res.setHeader(
     'Content-Disposition',
-    `${isInlineSafe ? 'inline' : 'attachment'}; filename="${safeName}"`
+    `${isInlineSafe || file.mimeType === 'image/svg+xml' ? 'inline' : 'attachment'}; filename="${safeName}"`
   );
-  res.sendFile(targetPath);
+  res.end(bytes);
 }
 
 export default router;

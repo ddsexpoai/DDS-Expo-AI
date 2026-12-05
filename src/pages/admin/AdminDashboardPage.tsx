@@ -15,7 +15,6 @@ import {
   Globe,
   ExternalLink,
   Trash2,
-  Wallet,
   Scale,
   BarChart3,
   Lock,
@@ -27,15 +26,15 @@ import { Alert } from '../../components/common/Alert';
 import { Modal } from '../../components/common/Modal';
 import { Input } from '../../components/common/Input';
 import { DashboardErrorBoundary } from '../../components/common/ErrorBoundary';
-import { FinanceLedgerPanel, DisputesPanel, ModerationReportsPanel } from '../../components/admin/AdminLedgerPanels';
+import { DisputesPanel, ModerationReportsPanel } from '../../components/admin/AdminLedgerPanels';
 import { useAuth } from '../../context/AuthContext';
 import { marketplaceApi } from '../../services/marketplaceApi';
 import { ddsApi, BrandSettings } from '../../services/ddsApi';
 import { Project, Category, ProjectStatus } from '../../types';
 import { AdminPermission } from '../../types/auth';
-import { DeveloperPortal } from '../../components/growth/DeveloperPortal';
-import { AIAgentOrchestrator } from '../../components/growth/AIAgentOrchestrator';
 import { PlatformGovernanceHub } from '../../components/growth/PlatformGovernanceHub';
+import { AdminOrdersPanel, AdminVerificationPanel, AdminPeoplePanel, AdminServicesPanel, AdminSystemCheckPanel, AddAccountButton } from '../../components/admin/MarketAdminPanels';
+import { marketApi } from '../../services/marketApi';
 import { formatStatus } from '../../utils/format';
 
 interface AdminUser {
@@ -44,7 +43,7 @@ interface AdminUser {
   lastName: string;
   email: string;
   phone: string;
-  role: 'FREELANCER' | 'SELLER' | 'STAFF' | 'ADMIN';
+  role: 'FREELANCER' | 'SELLER' | 'ADMIN';
   adminPermissions?: AdminPermission[];
   isVerified: boolean;
   isActive: boolean;
@@ -60,7 +59,6 @@ const ALL_PERMISSIONS: AdminPermission[] = [
   'HR_READ',
   'HR_WRITE',
   'HR_SENSITIVE',
-  'FINANCE',
   'AI_MANAGE',
   'AUTOMATION',
   'BRAND_SETTINGS',
@@ -69,24 +67,22 @@ const ALL_PERMISSIONS: AdminPermission[] = [
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, refreshSession } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = (searchParams.get('tab') || '').toUpperCase();
   const validTabs = [
+    'ORDERS',
+    'VERIFICATION',
+    'CUSTOMERS',
+    'FREELANCERS',
+    'SERVICES',
     'USERS',
-    'STAFF',
-    'MATCHING',
-    'PORTFOLIO',
-    'PROJECTS',
-    'FINANCE',
     'DISPUTES',
     'REPORTS',
     'BRAND',
-    'CATEGORIES',
-    'AI-AGENTS',
-    'DEVELOPER',
     'GOVERNANCE',
+    'SYSTEM',
   ];
-  const [activeTab, setActiveTab] = useState<string>(validTabs.includes(tabParam) ? tabParam : 'USERS');
+  const [activeTab, setActiveTab] = useState<string>(validTabs.includes(tabParam) ? tabParam : 'ORDERS');
 
   useEffect(() => {
     if (tabParam && validTabs.includes(tabParam)) {
@@ -94,15 +90,14 @@ export const AdminDashboardPage: React.FC = () => {
     }
   }, [tabParam]);
 
+  const selectTab = (id: string) => {
+    setActiveTab(id);
+    setSearchParams({ tab: id.toLowerCase() }, { replace: true });
+  };
+
   const [usersList, setUsersList] = useState<AdminUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [overviewStats, setOverviewStats] = useState<any | null>(null);
-  const [financeData, setFinanceData] = useState<{
-    paymentProvider: string;
-    contracts: any[];
-    invoices: any[];
-    payments: any[];
-  }>({ paymentProvider: 'DISABLED', contracts: [], invoices: [], payments: [] });
   const [disputesList, setDisputesList] = useState<any[]>([]);
   const [supportTicketsList, setSupportTicketsList] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -117,6 +112,12 @@ export const AdminDashboardPage: React.FC = () => {
   const [skillsList, setSkillsList] = useState<any[]>([]);
   const [weights, setWeights] = useState<any | null>(null);
   const [brand, setBrand] = useState<BrandSettings | null>(null);
+  const [marketStats, setMarketStats] = useState<{
+    waitingKyc: number;
+    verifiedFreelancers: number;
+    activeOrders: number;
+    attentionOrders: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Category modal
@@ -129,22 +130,6 @@ export const AdminDashboardPage: React.FC = () => {
   const [permTarget, setPermTarget] = useState<AdminUser | null>(null);
   const [permRole, setPermRole] = useState<string>('ADMIN');
   const [permSelected, setPermSelected] = useState<AdminPermission[]>([]);
-
-  // Create Staff modal
-  const [staffModalOpen, setStaffModalOpen] = useState(false);
-  const [newStaff, setNewStaff] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    level: 'inhouse',
-    designation: '',
-    department: 'Web, Tech & AI Automation',
-    joiningDate: new Date().toISOString().split('T')[0],
-    skills: 'React, TypeScript, Node.js',
-    weeklyAvailableHours: 40,
-    createLoginAccount: true,
-    initialPassword: '',
-  });
 
   // Skill taxonomy quick form
   const [newSkillName, setNewSkillName] = useState('');
@@ -163,18 +148,16 @@ export const AdminDashboardPage: React.FC = () => {
       const token = localStorage.getItem('ddsexpo_token');
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const [usersRes, overviewRes, projectsRes, catsRes, staffRes, pfRes, skillsRes, weightsRes, brandRes] =
-        await Promise.all([
-          fetch('/api/admin/users', { headers, credentials: 'include' }),
-          fetch('/api/admin/overview', { headers, credentials: 'include' }),
-          fetch('/api/projects?status=ALL', { headers, credentials: 'include' }),
-          fetch('/api/categories'),
-          ddsApi.listInternalStaff().catch(() => []),
-          ddsApi.listPortfolioQueue().catch(() => []),
-          ddsApi.listSkillTaxonomy().catch(() => []),
-          ddsApi.getMatchingWeights().catch(() => null),
-          ddsApi.getBrandSettings().catch(() => null),
-        ]);
+      const [usersRes, overviewRes, brandRes, waitingKyc, verified, activeOrders] = await Promise.all([
+        fetch('/api/admin/users', { headers, credentials: 'include' }),
+        fetch('/api/admin/overview', { headers, credentials: 'include' }),
+        ddsApi.getBrandSettings().catch(() => null),
+        marketApi.admin.kycList('SUBMITTED,INTERVIEW_SCHEDULED').catch(() => []),
+        marketApi.admin.kycList('APPROVED').catch(() => []),
+        marketApi.admin
+          .orders({ status: 'PLACED,ASSIGNED,ACCEPTED,IN_PROGRESS,REVISION_REQUESTED,DELIVERED' })
+          .catch(() => []),
+      ]);
 
       if (usersRes.ok) {
         const uJson = await usersRes.json();
@@ -185,24 +168,17 @@ export const AdminDashboardPage: React.FC = () => {
         if (oJson.success) {
           if (oJson.data.recentLogs) setAuditLogs(oJson.data.recentLogs);
           if (oJson.data.stats) setOverviewStats(oJson.data.stats);
-          if (oJson.data.finance) setFinanceData(oJson.data.finance);
           if (Array.isArray(oJson.data.disputes)) setDisputesList(oJson.data.disputes);
           if (Array.isArray(oJson.data.supportTickets)) setSupportTicketsList(oJson.data.supportTickets);
         }
       }
-      if (projectsRes.ok) {
-        const pJson = await projectsRes.json();
-        if (pJson.success) setProjectsList(pJson.data.projects);
-      }
-      if (catsRes.ok) {
-        const cJson = await catsRes.json();
-        if (cJson.success) setCategoriesList(cJson.data.categories);
-      }
-      setStaffList(staffRes);
-      setPortfolioQueue(pfRes);
-      setSkillsList(skillsRes);
-      if (weightsRes) setWeights(weightsRes);
       if (brandRes) setBrand(brandRes);
+      setMarketStats({
+        waitingKyc: waitingKyc.length,
+        verifiedFreelancers: verified.length,
+        activeOrders: activeOrders.length,
+        attentionOrders: activeOrders.filter((o) => o.needsAdminAttention || o.issue?.open).length,
+      });
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to fetch admin data.');
     } finally {
@@ -249,21 +225,6 @@ export const AdminDashboardPage: React.FC = () => {
       fetchAdminData();
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to update permissions.');
-    }
-  };
-
-  const handleCreateStaff = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const created: any = await ddsApi.createInternalStaff({
-        ...newStaff,
-        skills: newStaff.skills.split(',').map((s) => s.trim()).filter(Boolean),
-      });
-      setStaffModalOpen(false);
-      setActionFeedback(`Staff employee created with atomic ID ${created.employeeId}.`);
-      fetchAdminData();
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to create internal staff.');
     }
   };
 
@@ -413,21 +374,15 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Shield className="w-5 h-5 text-brand-light" />
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-                DDS Expo AI Operations &amp; HR Console
+                DDS Expo Admin Portal
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-brand-border mt-1">
-              Manage platform users, internal staff roster, AI matching weights, HR ID cards &amp; offer letters, and brand configuration.
+              Orders, freelancer verification, customers, freelancers, DDS packages and platform settings.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button to="/admin/hr/id-cards" variant="primary" size="sm" leftIcon={<CreditCard className="w-3.5 h-3.5" />}>
-                ID Card Center
-            </Button>
-            <Button to="/admin/hr/offer-letters" variant="outline-inverse" size="sm" leftIcon={<FileCheck className="w-3.5 h-3.5" />}>
-                Offer Letters
-            </Button>
             <Button
               variant="outline-inverse"
               size="sm"
@@ -443,51 +398,55 @@ export const AdminDashboardPage: React.FC = () => {
         {errorMsg && <Alert type="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
 
         {/* 4 Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-brand-border space-y-1 shadow-2xs">
-            <span className="text-xs text-brand-muted font-medium">Registered Accounts</span>
-            <div className="text-3xl font-extrabold text-brand-ink tabular-nums">{usersList.length}</div>
-            <p className="text-[11px] text-brand-subtle">Clients, Freelancers, Staff, Admins</p>
-          </div>
-          <div className="bg-white p-5 rounded-xl border border-brand-border space-y-1 shadow-2xs">
-            <span className="text-xs text-brand-muted font-medium">Internal Staff Roster</span>
-            <div className="text-3xl font-extrabold text-brand-primary tabular-nums">{staffList.length}</div>
-            <p className="text-[11px] text-brand-subtle">Managed DDS delivery engineers</p>
-          </div>
-          <div className="bg-white p-5 rounded-xl border border-brand-border space-y-1 shadow-2xs">
-            <span className="text-xs text-brand-muted font-medium">Total Projects</span>
-            <div className="text-3xl font-extrabold text-brand-ink tabular-nums">{projectsList.length}</div>
-            <p className="text-[11px] text-emerald-700">Marketplace &amp; Voice AI projects</p>
-          </div>
-          <div className="bg-white p-5 rounded-xl border border-brand-border space-y-1 shadow-2xs">
-            <span className="text-xs text-brand-muted font-medium">Pending Portfolio Reviews</span>
-            <div className="text-3xl font-extrabold text-amber-700 tabular-nums">
-              {portfolioQueue.filter((p) => p.verificationStatus === 'PENDING').length}
-            </div>
-            <p className="text-[11px] text-brand-subtle">Awaiting HR verification</p>
-          </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: 'Customers', value: usersList.filter((u) => u.role === 'SELLER').length, sub: 'Registered customer accounts', tab: 'CUSTOMERS' },
+            {
+              label: 'Freelancers',
+              value: usersList.filter((u) => u.role === 'FREELANCER').length,
+              sub: marketStats ? `${marketStats.verifiedFreelancers} verified by DDS` : 'Registered freelancer accounts',
+              tab: 'FREELANCERS',
+            },
+            { label: 'Waiting for verification', value: marketStats?.waitingKyc ?? '—', sub: 'Documents to check', tab: 'VERIFICATION' },
+            {
+              label: 'Active orders',
+              value: marketStats?.activeOrders ?? '—',
+              sub: marketStats ? `${marketStats.attentionOrders} need attention` : 'Orders in progress',
+              tab: 'ORDERS',
+            },
+          ].map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              onClick={() => selectTab(c.tab)}
+              className="text-left bg-white p-5 rounded-xl border border-brand-border space-y-1 shadow-2xs hover:border-brand-primary"
+            >
+              <span className="text-xs text-brand-muted font-medium">{c.label}</span>
+              <div className="text-3xl font-extrabold text-brand-ink tabular-nums">{c.value}</div>
+              <p className="text-[11px] text-brand-subtle">{c.sub}</p>
+            </button>
+          ))}
         </div>
 
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 border-b border-brand-border pb-2 overflow-x-auto">
           {[
-            { id: 'USERS', label: `Users (${usersList.length})` },
-            { id: 'STAFF', label: `Internal Staff (${staffList.length})` },
-            { id: 'MATCHING', label: 'Matching & Skills' },
-            { id: 'PORTFOLIO', label: `Portfolio Queue (${portfolioQueue.length})` },
-            { id: 'PROJECTS', label: `Projects (${projectsList.length})` },
-            { id: 'FINANCE', label: 'Finance' },
+            { id: 'ORDERS', label: `Orders${marketStats ? ` (${marketStats.activeOrders} active)` : ''}` },
+            { id: 'VERIFICATION', label: `Verification${marketStats ? ` (${marketStats.waitingKyc} waiting)` : ''}` },
+            { id: 'CUSTOMERS', label: 'Customers' },
+            { id: 'FREELANCERS', label: 'Freelancers' },
+            { id: 'SERVICES', label: 'Services & packages' },
+            { id: 'USERS', label: `All accounts (${usersList.length})` },
             { id: 'DISPUTES', label: `Disputes (${disputesList.length})` },
             { id: 'REPORTS', label: 'Reports' },
             { id: 'BRAND', label: 'Brand Settings' },
-            { id: 'AI-AGENTS', label: 'AI Orchestrator' },
-            { id: 'DEVELOPER', label: 'Developer Ecosystem' },
             { id: 'GOVERNANCE', label: 'Platform Health' },
-            { id: 'CATEGORIES', label: `Categories (${categoriesList.length})` },
+            { id: 'SYSTEM', label: 'System check' },
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
               className={`px-3.5 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer shrink-0 ${
                 activeTab === tab.id ? 'bg-brand-primary text-white' : 'text-brand-muted hover:bg-brand-lavender hover:text-brand-deep'
               }`}
@@ -498,9 +457,13 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         <DashboardErrorBoundary sectionName={activeTab || 'Admin Console'}>
-        {activeTab === 'AI-AGENTS' && <AIAgentOrchestrator />}
-        {activeTab === 'DEVELOPER' && <DeveloperPortal />}
+        {activeTab === 'ORDERS' && <AdminOrdersPanel />}
+        {activeTab === 'VERIFICATION' && <AdminVerificationPanel />}
+        {activeTab === 'CUSTOMERS' && <AdminPeoplePanel kind="customers" />}
+        {activeTab === 'FREELANCERS' && <AdminPeoplePanel kind="freelancers" />}
+        {activeTab === 'SERVICES' && <AdminServicesPanel />}
         {activeTab === 'GOVERNANCE' && <PlatformGovernanceHub />}
+        {activeTab === 'SYSTEM' && <AdminSystemCheckPanel />}
 
         {/* USERS TAB */}
         {activeTab === 'USERS' && (
@@ -511,7 +474,8 @@ export const AdminDashboardPage: React.FC = () => {
                   User Accounts &amp; RBAC ({filteredUsers.length})
                 </h2>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <AddAccountButton defaultRole="ADMIN" onCreated={() => fetchAdminData()} />
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-brand-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -530,9 +494,8 @@ export const AdminDashboardPage: React.FC = () => {
                   className="text-xs border border-brand-border rounded-lg px-2.5 py-1.5 bg-white text-brand-ink focus:border-brand-primary focus:outline-none"
                 >
                   <option value="all">All Roles</option>
-                  <option value="SELLER">Clients</option>
+                  <option value="SELLER">Customers</option>
                   <option value="FREELANCER">Freelancers</option>
-                  <option value="STAFF">Internal Staff</option>
                   <option value="ADMIN">Admins</option>
                 </select>
               </div>
@@ -610,259 +573,6 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* INTERNAL STAFF TAB */}
-        {activeTab === 'STAFF' && (
-          <div className="bg-white rounded-xl border border-brand-border p-6 space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink flex items-center gap-2">
-                  <Users className="w-4 h-4 text-brand-primary" />
-                  <span>Internal Staff Directory ({staffList.length})</span>
-                </h2>
-                <p className="text-xs text-brand-muted">Atomic Employee IDs, live weekly capacity, and HR portal accounts</p>
-              </div>
-              <Button variant="primary" size="sm" onClick={() => setStaffModalOpen(true)} leftIcon={<Plus className="w-3.5 h-3.5" />}>
-                Add Internal Staff
-              </Button>
-            </div>
-
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Internal staff table">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-brand-surface text-brand-muted uppercase text-[10px] border-y border-brand-border">
-                  <tr>
-                    <th className="py-2.5 px-3">Employee ID</th>
-                    <th className="py-2.5 px-3">Name &amp; Role</th>
-                    <th className="py-2.5 px-3">Level</th>
-                    <th className="py-2.5 px-3">Capacity</th>
-                    <th className="py-2.5 px-3">Skills</th>
-                    <th className="py-2.5 px-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-brand-border">
-                  {staffList.map((s) => (
-                    <tr key={s.id} className="hover:bg-brand-surface">
-                      <td className="py-2.5 px-3 font-mono font-bold text-brand-deep">{s.employeeId}</td>
-                      <td className="py-2.5 px-3">
-                        <p className="font-semibold text-brand-ink">{s.fullName}</p>
-                        <p className="text-[11px] text-brand-muted">{s.designation} · {s.department}</p>
-                      </td>
-                      <td className="py-2.5 px-3 uppercase text-brand-ink">{s.level}</td>
-                      <td className="py-2.5 px-3 tabular-nums text-brand-ink">
-                        {s.currentWorkloadHours} / {s.weeklyAvailableHours} hrs
-                      </td>
-                      <td className="py-2.5 px-3 max-w-[220px] truncate text-brand-muted">{(s.skills || []).join(', ')}</td>
-                      <td className="py-2.5 px-3">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                          {s.employmentStatus}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* MATCHING & SKILLS TAB */}
-        {activeTab === 'MATCHING' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-6 bg-white rounded-xl border border-brand-border p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-brand-primary" />
-                  <span>Deterministic Matching Weights</span>
-                </h2>
-                <span className={`text-xs font-bold ${Math.abs(weightSum - 100) < 0.01 ? 'text-emerald-700' : 'text-red-600'}`}>
-                  Total: {weightSum}%
-                </span>
-              </div>
-
-              {weights && (
-                <form onSubmit={handleSaveWeights} className="grid grid-cols-2 gap-3 text-xs">
-                  {[
-                    { key: 'technicalSkills', label: 'Technical Skills (%)' },
-                    { key: 'relevantPortfolio', label: 'Relevant Portfolio (%)' },
-                    { key: 'verifiedExperience', label: 'Verified Experience (%)' },
-                    { key: 'availabilityFit', label: 'Availability & Capacity (%)' },
-                    { key: 'budgetCompatibility', label: 'Budget Compatibility (%)' },
-                    { key: 'communicationFit', label: 'Communication Fit (%)' },
-                    { key: 'verificationQuality', label: 'Verification Quality (%)' },
-                    { key: 'acceptanceTimeoutHours', label: 'Offer Timeout (Hours)' },
-                  ].map((field) => (
-                    <div key={field.key}>
-                      <label htmlFor={`weight-${field.key}`} className="block font-semibold text-brand-ink mb-1">{field.label}</label>
-                      <input
-                        id={`weight-${field.key}`}
-                        type="number"
-                        value={weights[field.key]}
-                        onChange={(e) => setWeights({ ...weights, [field.key]: Number(e.target.value) })}
-                        className="w-full border border-brand-border rounded-lg p-2 focus:border-brand-primary focus:outline-none"
-                      />
-                    </div>
-                  ))}
-                  <div className="col-span-2 pt-2">
-                    <Button type="submit" variant="primary" size="sm" className="w-full">
-                      Save Matching Configuration
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </div>
-
-            <div className="lg:col-span-6 bg-white rounded-xl border border-brand-border p-6 space-y-4">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink flex items-center gap-2">
-                <Award className="w-4 h-4 text-brand-primary" />
-                <span>Skill Taxonomy &amp; Synonyms ({skillsList.length})</span>
-              </h2>
-              <form onSubmit={handleAddSkill} className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <input
-                  type="text"
-                  value={newSkillName}
-                  onChange={(e) => setNewSkillName(e.target.value)}
-                  placeholder="Canonical skill (e.g. React)"
-                  className="border border-brand-border rounded-lg p-2 focus:border-brand-primary focus:outline-none"
-                  required
-                />
-                <input
-                  type="text"
-                  value={newSkillSynonyms}
-                  onChange={(e) => setNewSkillSynonyms(e.target.value)}
-                  placeholder="Synonyms (reactjs, react.js)"
-                  className="border border-brand-border rounded-lg p-2 focus:border-brand-primary focus:outline-none"
-                />
-                <Button type="submit" variant="primary" size="sm">Add Skill</Button>
-              </form>
-              <div className="divide-y divide-brand-border max-h-64 overflow-y-auto text-xs">
-                {skillsList.map((sk) => (
-                  <div key={sk.id} className="py-2 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-brand-ink">{sk.canonicalName}</span>
-                      <span className="text-brand-muted ml-2">({(sk.synonyms || []).join(', ')})</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => ddsApi.deleteSkillTaxonomy(sk.id).then(fetchAdminData)}
-                      className="text-brand-subtle hover:text-red-600 cursor-pointer p-2 -m-2 rounded-lg"
-                      aria-label={`Remove skill ${sk.canonicalName}`}
-                      title={`Remove skill ${sk.canonicalName}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* PORTFOLIO QUEUE TAB */}
-        {activeTab === 'PORTFOLIO' && (
-          <div className="bg-white rounded-xl border border-brand-border p-6 space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink">
-              Developer Portfolio Verification Queue ({portfolioQueue.length})
-            </h2>
-            {portfolioQueue.length === 0 ? (
-              <p className="text-xs text-brand-subtle py-8 text-center">No portfolio items submitted yet.</p>
-            ) : (
-              <div className="divide-y divide-brand-border text-xs">
-                {portfolioQueue.map((item) => (
-                  <div key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-brand-ink">{item.title}</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-lavender text-brand-deep">
-                          {item.ownerType} · {item.category} · {item.verificationStatus}
-                        </span>
-                      </div>
-                      <p className="text-brand-muted mt-0.5">{item.description}</p>
-                    </div>
-                    {item.verificationStatus === 'PENDING' && (
-                      <div className="flex gap-2 shrink-0">
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                          onClick={() => ddsApi.verifyPortfolio(item.id, 'VERIFIED', 'EXTERNAL_VERIFIED').then(fetchAdminData)}
-                        >
-                          Verify
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          leftIcon={<XCircle className="w-3.5 h-3.5" />}
-                          onClick={() => ddsApi.verifyPortfolio(item.id, 'REJECTED').then(fetchAdminData)}
-                        >
-                          Reject
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* PROJECTS TAB */}
-        {activeTab === 'PROJECTS' && (
-          <div className="bg-white rounded-xl border border-brand-border p-6 space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink">
-              Projects Moderation &amp; Assignment Override ({projectsList.length})
-            </h2>
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Projects table">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-brand-surface text-brand-muted uppercase text-[10px] border-y border-brand-border">
-                  <tr>
-                    <th className="py-2.5 px-3">Project</th>
-                    <th className="py-2.5 px-3">Client</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-brand-border">
-                  {projectsList.map((p) => (
-                    <tr key={p.id} className="hover:bg-brand-surface">
-                      <td className="py-2.5 px-3">
-                        <Link to={`/projects/${p.id}/workspace`} className="font-bold text-brand-ink hover:text-brand-primary">
-                          {p.title}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-3 text-brand-muted">{p.sellerCompany || p.sellerName}</td>
-                      <td className="py-2.5 px-3 font-semibold text-brand-deep">{formatStatus(p.status)}</td>
-                      <td className="py-2.5 px-3 text-right space-x-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => {
-                            setOverrideProjectId(p.id);
-                            setOverrideCandidateId(staffList[0]?.id || '');
-                          }}
-                        >
-                          Assign Staff
-                        </Button>
-                        <Button to={`/projects/${p.id}/workspace`} variant="ghost" size="sm" className="h-7 text-xs" rightIcon={<ExternalLink className="w-3 h-3" />}>
-                            Workspace
-                        </Button>
-                        {p.status === 'PUBLISHED' ? (
-                          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleUpdateProjectStatus(p.id, 'ARCHIVED')}>
-                            Archive
-                          </Button>
-                        ) : (
-                          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleUpdateProjectStatus(p.id, 'PUBLISHED')}>
-                            Publish
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
         {/* BRAND SETTINGS TAB */}
         {activeTab === 'BRAND' && brand && (
           <div className="bg-white rounded-xl border border-brand-border p-6 space-y-4">
@@ -915,82 +625,31 @@ export const AdminDashboardPage: React.FC = () => {
                 <label htmlFor="brand-hr-signatory-title" className="block font-semibold text-brand-ink mb-1">Offer Letter Signatory Title</label>
                 <input id="brand-hr-signatory-title" type="text" placeholder="e.g. Head of Human Resources" value={brand.hrSignatoryTitle || ''} onChange={(e) => setBrand({ ...brand, hrSignatoryTitle: e.target.value })} className="w-full border border-brand-border rounded-lg p-2.5 focus:border-brand-primary focus:outline-none" />
               </div>
+              <p className="sm:col-span-2 text-[11px] text-brand-muted border-t border-brand-border pt-3">
+                The legal name, address, support email/phone, grievance officer and courts city appear in the Privacy Policy and Terms &amp; Conditions.
+              </p>
+              <div>
+                <label htmlFor="brand-support-phone" className="block font-semibold text-brand-ink mb-1">Support phone (shown on legal pages)</label>
+                <input id="brand-support-phone" type="tel" placeholder="e.g. +91 90000 00000" value={brand.supportPhone || ''} onChange={(e) => setBrand({ ...brand, supportPhone: e.target.value })} className="w-full border border-brand-border rounded-lg p-2.5 focus:border-brand-primary focus:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="brand-grievance-name" className="block font-semibold text-brand-ink mb-1">Grievance Officer name</label>
+                <input id="brand-grievance-name" type="text" placeholder="Person who handles complaints" value={brand.grievanceOfficerName || ''} onChange={(e) => setBrand({ ...brand, grievanceOfficerName: e.target.value })} className="w-full border border-brand-border rounded-lg p-2.5 focus:border-brand-primary focus:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="brand-grievance-email" className="block font-semibold text-brand-ink mb-1">Grievance Officer email</label>
+                <input id="brand-grievance-email" type="email" placeholder="complaints@yourcompany.com" value={brand.grievanceOfficerEmail || ''} onChange={(e) => setBrand({ ...brand, grievanceOfficerEmail: e.target.value })} className="w-full border border-brand-border rounded-lg p-2.5 focus:border-brand-primary focus:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="brand-jurisdiction" className="block font-semibold text-brand-ink mb-1">Courts city (jurisdiction)</label>
+                <input id="brand-jurisdiction" type="text" placeholder="e.g. Hyderabad" value={brand.jurisdictionCity || ''} onChange={(e) => setBrand({ ...brand, jurisdictionCity: e.target.value })} className="w-full border border-brand-border rounded-lg p-2.5 focus:border-brand-primary focus:outline-none" />
+              </div>
               <div className="sm:col-span-2 pt-2">
                 <Button type="submit" variant="primary" size="md">
                   Save Brand &amp; Governance Settings
                 </Button>
               </div>
             </form>
-          </div>
-        )}
-
-        {/* FINANCE & ESCROW TAB */}
-        {activeTab === 'FINANCE' && (
-          <div className="space-y-6">
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-xs text-amber-900">
-              <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold">Payment Gateway Mode: {financeData.paymentProvider}</p>
-                <p className="mt-0.5">
-                  Payment processing is currently disabled while the platform is in pre-launch testing mode. Real Razorpay orders, escrow releases, wallet credits, refunds, and payouts are blocked.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-white rounded-xl border border-brand-border p-5 space-y-1">
-                <span className="text-xs text-brand-muted font-medium">Total Contracts</span>
-                <div className="text-2xl font-extrabold text-brand-ink tabular-nums">{financeData.contracts.length}</div>
-                <p className="text-[11px] text-brand-subtle">Active &amp; completed agreements</p>
-              </div>
-              <div className="bg-white rounded-xl border border-brand-border p-5 space-y-1">
-                <span className="text-xs text-brand-muted font-medium">Recorded Invoices</span>
-                <div className="text-2xl font-extrabold text-brand-primary tabular-nums">{financeData.invoices.length}</div>
-                <p className="text-[11px] text-brand-subtle">Read-only audit ledger</p>
-              </div>
-              <div className="bg-white rounded-xl border border-brand-border p-5 space-y-1">
-                <span className="text-xs text-brand-muted font-medium">Payment Transactions</span>
-                <div className="text-2xl font-extrabold text-brand-ink tabular-nums">{financeData.payments.length}</div>
-                <p className="text-[11px] text-brand-subtle">Escrow &amp; milestone ledger</p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-xl border border-brand-border p-6 space-y-4">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink">
-                Invoices &amp; Financial Ledger ({financeData.invoices.length})
-              </h2>
-              {financeData.invoices.length === 0 ? (
-                <p className="text-xs text-brand-muted py-8 text-center">No invoices or financial transactions recorded yet.</p>
-              ) : (
-                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Invoices table">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-brand-surface text-brand-muted uppercase text-[10px] border-y border-brand-border">
-                      <tr>
-                        <th className="py-2.5 px-3">Invoice #</th>
-                        <th className="py-2.5 px-3">Project</th>
-                        <th className="py-2.5 px-3">Total (INR)</th>
-                        <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 px-3">Issued</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-brand-border">
-                      {financeData.invoices.map((inv: any) => (
-                        <tr key={inv.id} className="hover:bg-brand-surface">
-                          <td className="py-2.5 px-3 font-mono font-bold text-brand-deep">{inv.invoiceNumber || inv.id}</td>
-                          <td className="py-2.5 px-3 text-brand-ink">{inv.projectTitle || inv.contractId}</td>
-                          <td className="py-2.5 px-3 font-semibold tabular-nums">₹{(inv.total || inv.subtotal || 0).toLocaleString('en-IN')}</td>
-                          <td className="py-2.5 px-3">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-lavender text-brand-deep">{inv.status}</span>
-                          </td>
-                          <td className="py-2.5 px-3 text-brand-subtle">{new Date(inv.issuedAt || Date.now()).toLocaleDateString('en-IN')}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-            <FinanceLedgerPanel />
           </div>
         )}
 
@@ -1030,7 +689,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="bg-white rounded-xl border border-brand-border p-6 space-y-6">
             <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-brand-primary" />
-              <span>DDS Expo AI Operational &amp; HR Analytics Report</span>
+              <span>DDS Expo Operations Report</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div className="p-4 rounded-xl bg-brand-surface border border-brand-border space-y-1">
@@ -1059,33 +718,10 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* CATEGORIES TAB */}
-        {activeTab === 'CATEGORIES' && (
-          <div className="bg-white rounded-xl border border-brand-border p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink">
-                Marketplace Categories ({categoriesList.length})
-              </h2>
-              <Button variant="primary" size="sm" leftIcon={<Plus className="w-3.5 h-3.5" />} onClick={() => setCatModalOpen(true)}>
-                Add Category
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {categoriesList.map((cat) => (
-                <div key={cat.id} className="p-4 bg-brand-surface rounded-xl border border-brand-border space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-brand-ink">{cat.name}</h4>
-                    <span className="text-[11px] font-semibold text-brand-primary">{cat.projectCount} jobs</span>
-                  </div>
-                  <p className="text-xs text-brand-muted line-clamp-2">{cat.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
         </DashboardErrorBoundary>
 
         {/* Audit Trail */}
+        {activeTab === 'USERS' && (
         <div className="bg-white rounded-xl border border-brand-border p-6 space-y-3">
           <h2 className="text-sm font-bold uppercase tracking-wider text-brand-ink">
             Security &amp; Compliance Audit Trail
@@ -1109,51 +745,14 @@ export const AdminDashboardPage: React.FC = () => {
             ))}
           </div>
         </div>
+        )}
       </div>
-
-      {/* Category Modal */}
-      <Modal isOpen={catModalOpen} onClose={() => setCatModalOpen(false)} title="Create Marketplace Category">
-        <form onSubmit={handleCreateCategory} className="space-y-4">
-          <Input label="Category Name" value={catName} onChange={(e) => setCatName(e.target.value)} required />
-          <textarea rows={3} value={catDesc} onChange={(e) => setCatDesc(e.target.value)} className="w-full text-xs border border-brand-lilac rounded-lg p-2.5" placeholder="Description..." required />
-          <input type="text" value={subcatsInput} onChange={(e) => setSubcatsInput(e.target.value)} placeholder="Subcategories (comma separated)" className="w-full text-xs border border-brand-lilac rounded-lg p-2.5" />
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setCatModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" size="sm">Create Category</Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Add Internal Staff Modal */}
-      <Modal isOpen={staffModalOpen} onClose={() => setStaffModalOpen(false)} title="Add Internal Staff Member" maxWidth="lg">
-        <form onSubmit={handleCreateStaff} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <input type="text" placeholder="Full Name *" value={newStaff.fullName} onChange={(e) => setNewStaff({ ...newStaff, fullName: e.target.value })} className="border border-brand-lilac rounded-lg p-2" required />
-            <input type="email" placeholder="Work Email *" value={newStaff.email} onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })} className="border border-brand-lilac rounded-lg p-2" required />
-            <input type="text" placeholder="Designation *" value={newStaff.designation} onChange={(e) => setNewStaff({ ...newStaff, designation: e.target.value })} className="border border-brand-lilac rounded-lg p-2" required />
-            <select aria-label="Staff level" value={newStaff.level} onChange={(e) => setNewStaff({ ...newStaff, level: e.target.value })} className="border border-brand-lilac rounded-lg p-2 bg-white">
-              <option value="founder">Founder</option>
-              <option value="inhouse">In-House Staff</option>
-              <option value="remote">Remote Staff</option>
-              <option value="intern">Intern</option>
-            </select>
-            <input type="text" placeholder="Department" value={newStaff.department} onChange={(e) => setNewStaff({ ...newStaff, department: e.target.value })} className="border border-brand-lilac rounded-lg p-2" />
-            <input type="date" value={newStaff.joiningDate} onChange={(e) => setNewStaff({ ...newStaff, joiningDate: e.target.value })} className="border border-brand-lilac rounded-lg p-2" />
-            <input type="text" placeholder="Skills (comma separated)" value={newStaff.skills} onChange={(e) => setNewStaff({ ...newStaff, skills: e.target.value })} className="col-span-2 border border-brand-lilac rounded-lg p-2" />
-            <input type="password" placeholder="Portal Initial Password *" value={newStaff.initialPassword} onChange={(e) => setNewStaff({ ...newStaff, initialPassword: e.target.value })} className="col-span-2 border border-brand-lilac rounded-lg p-2" required={newStaff.createLoginAccount} />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setStaffModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" size="sm">Create Staff Record</Button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Permissions Modal */}
       <Modal isOpen={Boolean(permTarget)} onClose={() => setPermTarget(null)} title={`Permissions: ${permTarget?.email || ''}`}>
         <form onSubmit={handleSavePermissions} className="space-y-4 text-xs">
           <select aria-label="Account role" value={permRole} onChange={(e) => setPermRole(e.target.value)} className="w-full border border-brand-lilac rounded-lg p-2 bg-white">
-            <option value="SELLER">Client (SELLER)</option>
+            <option value="SELLER">Customer</option>
             <option value="FREELANCER">Freelancer (FREELANCER)</option>
             <option value="STAFF">Internal Staff (STAFF)</option>
             <option value="ADMIN">Admin (ADMIN)</option>
@@ -1183,32 +782,7 @@ export const AdminDashboardPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* Manual Override Modal */}
-      <Modal isOpen={Boolean(overrideProjectId)} onClose={() => setOverrideProjectId(null)} title="Manual Developer Assignment Override">
-        <form onSubmit={handleOverrideSubmit} className="space-y-3 text-xs">
-          <select value={overrideChannel} onChange={(e) => setOverrideChannel(e.target.value as any)} className="w-full border border-brand-lilac rounded-lg p-2 bg-white">
-            <option value="INTERNAL_STAFF">Internal Staff</option>
-            <option value="FREELANCER">Freelancer</option>
-          </select>
-          <select value={overrideCandidateId} onChange={(e) => setOverrideCandidateId(e.target.value)} className="w-full border border-brand-lilac rounded-lg p-2 bg-white">
-            {overrideChannel === 'INTERNAL_STAFF'
-              ? staffList.map((s) => <option key={s.id} value={s.id}>{s.employeeId} — {s.fullName}</option>)
-              : usersList.filter((u) => u.role === 'FREELANCER').map((u) => <option key={u.id} value={u.id}>{u.firstName} {u.lastName} ({u.email})</option>)}
-          </select>
-          <textarea
-            rows={3}
-            value={overrideReason}
-            onChange={(e) => setOverrideReason(e.target.value)}
-            placeholder="Mandatory audit reason for manual override..."
-            className="w-full border border-brand-lilac rounded-lg p-2"
-            required
-          />
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setOverrideProjectId(null)}>Cancel</Button>
-            <Button type="submit" variant="primary" size="sm">Assign Developer</Button>
-          </div>
-        </form>
-      </Modal>
+
     </DashboardLayout>
   );
 };

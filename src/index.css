@@ -143,8 +143,30 @@
   animation: ddsRecordingGlow 1.6s ease-in-out infinite;
 }
 
+@keyframes ddsPulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(124, 58, 237, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0); }
+}
+
+.dds-pulse-ring {
+  animation: ddsPulseRing 1.8s ease-out infinite;
+}
+
+/* Choices filled from the customer's voice glow briefly so they notice them */
+@keyframes ddsHighlight {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  60% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+.dds-highlight {
+  animation: ddsHighlight 1.4s ease-out 3;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dds-recording-glow,
+  .dds-pulse-ring,
+  .dds-highlight,
   .animate-voice-bar {
     animation: none;
   }

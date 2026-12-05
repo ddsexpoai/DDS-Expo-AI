@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { fileStorage } from '../services/supabase/fileStorage';
 import crypto from 'crypto';
 import fs from 'fs';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
@@ -152,7 +153,9 @@ export async function uploadAndTranscribeAudio(req: AuthenticatedRequest, res: R
     storageFilename: req.file.filename,
     createdAt: now.toISOString(),
   };
-  sqliteStore.saveProtectedFile(protectedFile);
+  // Read the audio before the file is moved to Supabase Storage.
+  const uploadedAudio = fs.readFileSync(req.file.path);
+  await fileStorage.store(protectedFile);
 
   const audioRecord: AudioRecordDocument = {
     id: `aud-${crypto.randomUUID().slice(0, 8)}`,
@@ -180,7 +183,7 @@ export async function uploadAndTranscribeAudio(req: AuthenticatedRequest, res: R
   }
 
   try {
-    const buffer = fs.readFileSync(req.file.path);
+    const buffer = uploadedAudio;
     const languageHint = typeof req.body.languageHint === 'string' ? req.body.languageHint : session.detectedLanguage;
     const tx = await aiService.transcribeIntakeAudio(buffer, req.file.mimetype, languageHint, actorId);
 
@@ -271,7 +274,7 @@ export async function uploadIntakeAttachment(req: AuthenticatedRequest, res: Res
 
   const actorId = req.user?.id || session.clientId || 'guest';
   const fileId = `file-${crypto.randomUUID().slice(0, 12)}`;
-  sqliteStore.saveProtectedFile({
+  await fileStorage.store({
     id: fileId,
     ownerId: actorId,
     scope: 'INTAKE_ATTACHMENT',

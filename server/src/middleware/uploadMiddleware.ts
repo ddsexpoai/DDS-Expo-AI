@@ -92,3 +92,36 @@ export const uploadProjectAttachment = multer({
     }
   },
 });
+
+/** Freelancer verification documents: photos (or a PDF) up to 8 MB. */
+export const uploadKycDocument = multer({
+  storage: privateStorage,
+  limits: {
+    fileSize: 8 * 1024 * 1024,
+  },
+  fileFilter: (_req, file, cb) => {
+    const baseMime = file.mimetype.split(';')[0].trim().toLowerCase();
+    if ([...allowedImageMimes, 'application/pdf'].includes(baseMime)) {
+      cb(null, true);
+    } else {
+      cb(new Error('INVALID_FILE_TYPE: Please upload a JPG, PNG or WebP photo (or a PDF).'));
+    }
+  },
+});
+
+/** Order files: reference photos, documents and short videos up to 50 MB. */
+export const uploadOrderFile = multer({
+  storage: privateStorage,
+  limits: {
+    fileSize: 50 * 1024 * 1024,
+  },
+  fileFilter: (_req, file, cb) => {
+    const baseMime = file.mimetype.split(';')[0].trim().toLowerCase();
+    const allowed = [...allowedAttachmentMimes, 'video/mp4', 'video/quicktime', 'video/webm', 'image/gif', 'image/svg+xml'];
+    if (allowed.includes(baseMime)) {
+      cb(null, true);
+    } else {
+      cb(new Error('INVALID_FILE_TYPE: Please upload photos, videos (MP4), PDF, Word or ZIP files.'));
+    }
+  },
+});

@@ -22,44 +22,72 @@ export const Footer: React.FC = () => {
           <div>
             <BrandLogo variant="white" height={34} />
             <p className="mt-3 text-xs text-brand-border/85 max-w-md leading-relaxed">
-              Voice-first AI project architecture and curated developer matching built for fast, transparent delivery.
+              Order flyers, reels, ads, branding and websites by voice. DDS-verified freelancers, live tracking, delivery you confirm.
             </p>
           </div>
           <div className="flex items-center gap-2.5 text-xs text-white bg-white/10 border border-white/15 px-3.5 py-2 rounded-xl w-fit">
             <ShieldCheck className="w-4 h-4 text-brand-light shrink-0" />
-            <span className="font-medium">Escrow Protected & AI Verified Delivery</span>
+            <span className="font-medium">DDS-verified freelancers</span>
           </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 mb-12">
           <div>
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-4">
-              Marketplace
+              Services
             </h4>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/start-project" className="text-brand-border/80 hover:text-white transition-colors">
-                  Start Your Project
+                <Link to="/services" className="text-brand-border/80 hover:text-white transition-colors">
+                  All services
                 </Link>
               </li>
               <li>
-                <Link to="/find-work" className="text-brand-border/80 hover:text-white transition-colors">
-                  Browse Projects
+                <Link to="/order/flyers_design" className="text-brand-border/80 hover:text-white transition-colors">
+                  Flyers & posters
                 </Link>
               </li>
               <li>
-                <Link to="/find-freelancers" className="text-brand-border/80 hover:text-white transition-colors">
-                  Find Developers
+                <Link to="/order/reels_video" className="text-brand-border/80 hover:text-white transition-colors">
+                  Reels & video
                 </Link>
               </li>
               <li>
-                <Link to="/categories" className="text-brand-border/80 hover:text-white transition-colors">
-                  Services
+                <Link to="/order/ads_leads" className="text-brand-border/80 hover:text-white transition-colors">
+                  Ads & leads
+                </Link>
+              </li>
+              <li>
+                <Link to="/order/social_media" className="text-brand-border/80 hover:text-white transition-colors">
+                  Social media marketing
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-4">
+              For Customers
+            </h4>
+            <ul className="space-y-2.5">
+              <li>
+                <Link to="/start" className="text-brand-border/80 hover:text-white transition-colors">
+                  Speak your need
+                </Link>
+              </li>
+              <li>
+                <Link to="/customer/register" className="text-brand-border/80 hover:text-white transition-colors">
+                  Create customer account
+                </Link>
+              </li>
+              <li>
+                <Link to="/my-orders" className="text-brand-border/80 hover:text-white transition-colors">
+                  Track my orders
                 </Link>
               </li>
               <li>
                 <Link to="/how-it-works" className="text-brand-border/80 hover:text-white transition-colors">
-                  How It Works
+                  How it works
                 </Link>
               </li>
             </ul>
@@ -67,50 +95,22 @@ export const Footer: React.FC = () => {
 
           <div>
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-4">
-              For Developers
+              For Freelancers
             </h4>
             <ul className="space-y-2.5">
               <li>
                 <Link to="/freelancer/register" className="text-brand-border/80 hover:text-white transition-colors">
-                  Join Freelance Network
+                  Join as a freelancer
                 </Link>
               </li>
               <li>
-                <Link to="/find-work" className="text-brand-border/80 hover:text-white transition-colors">
-                  Open Briefs
+                <Link to="/freelancer/verification" className="text-brand-border/80 hover:text-white transition-colors">
+                  Get verified
                 </Link>
               </li>
               <li>
                 <Link to="/freelancer/dashboard" className="text-brand-border/80 hover:text-white transition-colors">
-                  Freelancer Workspace
-                </Link>
-              </li>
-              <li>
-                <Link to="/login" className="text-brand-border/80 hover:text-white transition-colors">
-                  Internal Staff Portal
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-4">
-              For Clients
-            </h4>
-            <ul className="space-y-2.5">
-              <li>
-                <Link to="/start-project" className="text-brand-border/80 hover:text-white transition-colors">
-                  Voice-to-Brief AI
-                </Link>
-              </li>
-              <li>
-                <Link to="/seller/register" className="text-brand-border/80 hover:text-white transition-colors">
-                  Create Client Account
-                </Link>
-              </li>
-              <li>
-                <Link to="/seller/dashboard" className="text-brand-border/80 hover:text-white transition-colors">
-                  Client Dashboard
+                  Freelancer home
                 </Link>
               </li>
             </ul>
@@ -145,12 +145,22 @@ export const Footer: React.FC = () => {
 
           <div>
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-4">
-              Governance
+              Legal
             </h4>
             <ul className="space-y-2.5">
               <li>
+                <Link to="/privacy" className="text-brand-border/80 hover:text-white transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="text-brand-border/80 hover:text-white transition-colors">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
                 <Link to="/admin/login" className="text-brand-border/80 hover:text-white transition-colors">
-                  Admin & HR Console
+                  Admin portal
                 </Link>
               </li>
               <li>
@@ -179,7 +189,14 @@ export const Footer: React.FC = () => {
 
         <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-brand-border/80 text-xs">
-            © {new Date().getFullYear()} {legalEntity}. All rights reserved.
+            © {new Date().getFullYear()} {legalEntity}. All rights reserved. ·{' '}
+            <Link to="/privacy" className="underline hover:text-white">
+              Privacy
+            </Link>{' '}
+            ·{' '}
+            <Link to="/terms" className="underline hover:text-white">
+              Terms
+            </Link>
           </p>
           {brand?.socialHandle && (
             <span className="text-brand-border/80 text-xs">{brand.socialHandle}</span>

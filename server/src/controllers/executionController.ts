@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { db } from '../models/db';
+import { marketStore } from '../models/marketStore';
 import { sqliteStore } from '../models/sqliteStore';
 import { DeliverableRecord, PortfolioItemRecord, TimeLogRecord } from '../types';
 
@@ -34,7 +35,8 @@ export async function getPublicMarketplaceStats(_req: Request, res: Response): P
   ).length;
   const completedContracts = db.listContracts({ status: 'COMPLETED' }).length;
   const freelancers = db.listUsers('FREELANCER').filter((u) => u.isActive && !u.isSuspended);
-  const internalStaff = sqliteStore.listInternalStaff().filter((s) => s.employmentStatus === 'ACTIVE');
+  const verifiedFreelancers = marketStore.listKyc(['APPROVED']).length;
+  const marketOrders = marketStore.listOrders();
   const categories = db.listCategories();
 
   const brand = sqliteStore.getBrandSettings();
@@ -45,9 +47,11 @@ export async function getPublicMarketplaceStats(_req: Request, res: Response): P
       totalProjects: allProjects.length,
       activeProjects,
       completedContracts,
-      availableDevelopers: freelancers.length + internalStaff.length,
-      internalStaffCount: internalStaff.length,
+      availableDevelopers: verifiedFreelancers,
+      verifiedFreelancers,
       freelancersCount: freelancers.length,
+      completedOrders: marketOrders.filter((o) => o.status === 'COMPLETED').length,
+      totalOrders: marketOrders.length,
       categoriesCount: categories.length,
       platformName: brand?.platformName || 'DDS Expo AI',
     },
@@ -318,8 +322,8 @@ export async function createPortfolioItem(req: AuthenticatedRequest, res: Respon
     res.status(401).json({ success: false, message: 'Authentication required.' });
     return;
   }
-  const ownerType = req.user.role === 'STAFF' ? 'INTERNAL_STAFF' : 'FREELANCER';
-  const ownerId = req.user.role === 'STAFF' && req.user.staffId ? req.user.staffId : req.user.id;
+  const ownerType = 'FREELANCER';
+  const ownerId = req.user.id;
   const requestedCategory = req.body.category === 'EXTERNAL_VERIFIED' ? 'EXTERNAL_VERIFIED' : 'SELF_REPORTED';
 
   const item: PortfolioItemRecord = {
@@ -378,135 +382,3 @@ export async function deletePortfolioItem(req: AuthenticatedRequest, res: Respon
   res.json({ success: true });
 }
 
-export async function getStaffSelfPortal(req: AuthenticatedRequest, res: Response): Promise<void> {
-  if (!req.user) {
-    res.status(401).json({ success: false, message: 'Authentication required.' });
-    return;
-  }
-  const staff =
-    (req.user.staffId ? sqliteStore.getInternalStaffById(req.user.staffId) : null) ||
-    sqliteStore.getInternalStaffByUserId(req.user.id) ||
-    sqliteStore.listInternalStaff().find((s) => s.email.toLowerCase() === req.user!.email.toLowerCase()) ||
-    null;
-
-  if (!staff) {
-    res.status(404).json({ success: false, message: 'Internal staff profile not linked to this account.' });
-    return;
-  }
-
-  const assignments = sqliteStore.listAssignments({ candidateId: staff.id }).map((a) => {
-    const proj = db.findProjectById(a.projectId);
-    return {
-      ...a,
-      projectTitle: proj?.title || 'Project',
-      projectSkills: proj?.skills || [],
-      projectDeadline: proj?.deadline || '',
-    };
-  });
-  const idCard = sqliteStore.getActiveIDCardForStaff(staff.id);
-  const portfolio = sqliteStore.listPortfolioItems(staff.id);
-  const timeLogs = sqliteStore.listTimeLogs(undefined, req.user.id);
-  const contracts = db.listContracts({ freelancerUserId: req.user.id });
-  const offers = sqliteStore
-    .listOfferLetters()
-    .filter((o) => o.staffId === staff.id || o.candidateEmail.toLowerCase() === req.user!.email.toLowerCase());
-
-  res.json({
-    success: true,
-    data: {
-      staff,
-      assignments,
-      idCard,
-      portfolio,
-      timeLogs,
-      contracts,
-      offers,
-    },
-  });
-}
-
-export async function updateStaffSelfAvailability(req: AuthenticatedRequest, res: Response): Promise<void> {
-  if (!req.user) {
-    res.status(401).json({ success: false, message: 'Authentication required.' });
-    return;
-  }
-  const staff =
-    (req.user.staffId ? sqliteStore.getInternalStaffById(req.user.staffId) : null) ||
-    sqliteStore.getInternalStaffByUserId(req.user.id);
-  if (!staff) {
-    res.status(404).json({ success: false, message: 'Internal staff profile not found.' });
-    return;
-  }
-
-  const updated = sqliteStore.saveInternalStaff({
-    ...staff,
-    workingHours: req.body.workingHours ?? staff.workingHours,
-    weeklyAvailableHours:
-      req.body.weeklyAvailableHours !== undefined
-        ? Number(req.body.weeklyAvailableHours)
-        : staff.weeklyAvailableHours,
-    leaveSchedule: Array.isArray(req.body.leaveSchedule) ? req.body.leaveSchedule : staff.leaveSchedule,
-    portfolioSummary:
-      typeof req.body.portfolioSummary === 'string' ? req.body.portfolioSummary : staff.portfolioSummary,
-    updatedAt: new Date().toISOString(),
-  });
-
-  db.createAuditLog({
-    userId: req.user.id,
-    userEmail: req.user.email,
-    action: 'STAFF_UPDATED_AVAILABILITY',
-    details: { staffId: staff.id, weeklyAvailableHours: updated.weeklyAvailableHours },
-  });
-
-  res.json({ success: true, data: updated });
-}
-
-export async function respondToOfferLetter(req: AuthenticatedRequest, res: Response): Promise<void> {
-  if (!req.user) {
-    res.status(401).json({ success: false, message: 'Authentication required.' });
-    return;
-  }
-  const offer = sqliteStore.getOfferLetterById(req.params.id);
-  if (!offer) {
-    res.status(404).json({ success: false, message: 'Offer letter not found.' });
-    return;
-  }
-  const isRecipient =
-    offer.candidateEmail.toLowerCase() === req.user.email.toLowerCase() ||
-    (req.user.staffId && offer.staffId === req.user.staffId) ||
-    req.user.role === 'ADMIN';
-  if (!isRecipient) {
-    res.status(403).json({ success: false, message: 'You are not authorized to respond to this offer letter.' });
-    return;
-  }
-  if (offer.status !== 'ISSUED') {
-    res.status(400).json({ success: false, message: `Offer letter in status ${offer.status} cannot be responded to.` });
-    return;
-  }
-
-  const decision = req.body.decision === 'ACCEPTED' ? 'ACCEPTED' : 'DECLINED';
-  const note = String(req.body.note || '').trim();
-  const now = new Date().toISOString();
-
-  offer.status = decision;
-  offer.respondedAt = now;
-  offer.responseNote = note;
-  offer.versionHistory.push({
-    version: offer.version,
-    status: decision,
-    editedBy: `${req.user.firstName} ${req.user.lastName}`,
-    note: `Candidate ${decision.toLowerCase()} offer${note ? `: ${note}` : ''}`,
-    timestamp: now,
-  });
-  offer.updatedAt = now;
-  sqliteStore.saveOfferLetter(offer);
-
-  db.createAuditLog({
-    userId: req.user.id,
-    userEmail: req.user.email,
-    action: `OFFER_LETTER_${decision}`,
-    details: { offerId: offer.id, candidateEmail: offer.candidateEmail },
-  });
-
-  res.json({ success: true, data: offer });
-}

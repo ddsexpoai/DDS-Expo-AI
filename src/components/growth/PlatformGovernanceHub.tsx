@@ -102,9 +102,9 @@ export const PlatformGovernanceHub: React.FC = () => {
             <Activity className="w-3.5 h-3.5" />
             Marketplace OS & Governance Center
           </div>
-          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-white mb-2">
+          <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-white mb-2">
             Platform Health, Incidents & Enterprise Intelligence
-          </h1>
+          </h2>
           <p className="text-brand-mist/90 text-sm lg:text-base leading-relaxed">
             Monitor real-time platform liquidity, category supply-demand balance, system uptime status, and generate compliance audit trails.
           </p>

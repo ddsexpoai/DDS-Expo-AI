@@ -5,8 +5,13 @@ export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, salt);
 }
 
-export async function comparePassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+export async function comparePassword(password: string, hash: string | undefined | null): Promise<boolean> {
+  if (!password || !hash || !hash.startsWith('$2')) return false;
+  try {
+    return await bcrypt.compare(password, hash);
+  } catch {
+    return false;
+  }
 }
 export const comparePasswords = comparePassword;
 

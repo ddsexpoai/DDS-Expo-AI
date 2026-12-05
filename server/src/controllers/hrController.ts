@@ -100,6 +100,10 @@ export async function updateBrandSettings(req: AuthenticatedRequest, res: Respon
     supportEmail: req.body.supportEmail ?? current?.supportEmail ?? '',
     hrSignatoryName: String(req.body.hrSignatoryName ?? current?.hrSignatoryName ?? '').trim(),
     hrSignatoryTitle: String(req.body.hrSignatoryTitle ?? current?.hrSignatoryTitle ?? 'Head of Human Resources').trim(),
+    supportPhone: String(req.body.supportPhone ?? current?.supportPhone ?? '').trim().slice(0, 20),
+    grievanceOfficerName: String(req.body.grievanceOfficerName ?? current?.grievanceOfficerName ?? '').trim().slice(0, 80),
+    grievanceOfficerEmail: String(req.body.grievanceOfficerEmail ?? current?.grievanceOfficerEmail ?? '').trim().slice(0, 160),
+    jurisdictionCity: String(req.body.jurisdictionCity ?? current?.jurisdictionCity ?? '').trim().slice(0, 60),
     websiteDisplay: req.body.websiteDisplay ?? current?.websiteDisplay ?? 'https://ddsexpoai.ai',
     socialHandle: req.body.socialHandle ?? current?.socialHandle ?? '',
     socialLinks: req.body.socialLinks ?? current?.socialLinks ?? {},
@@ -233,106 +237,6 @@ export async function listInternalStaff(req: AuthenticatedRequest, res: Response
     success: true,
     data: staff.map((s) => sanitizeStaffSensitiveFields(s, includeSensitive)),
   });
-}
-
-export async function createInternalStaff(req: AuthenticatedRequest, res: Response): Promise<void> {
-  try {
-    const level: StaffLevel = req.body.level || 'inhouse';
-    const fullName = String(req.body.fullName || '').trim();
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const designation = String(req.body.designation || '').trim();
-    const department = String(req.body.department || 'Engineering').trim();
-    const joiningDate = String(req.body.joiningDate || new Date().toISOString().split('T')[0]);
-
-    if (!fullName || !email || !designation) {
-      res.status(400).json({ success: false, message: 'Full name, email, and designation are required.' });
-      return;
-    }
-
-    const allocated = sqliteStore.allocateEmployeeId(level, joiningDate);
-    const staffId = `staff-${crypto.randomUUID().slice(0, 8)}`;
-    let userId: string | undefined = req.body.userId || undefined;
-
-    if (!userId && req.body.createLoginAccount && req.body.initialPassword) {
-      const existingUser = db.findUserByEmail(email);
-      if (existingUser) {
-        if (existingUser.role === 'ADMIN') {
-          res.status(409).json({
-            success: false,
-            message: 'This email belongs to an administrator account and cannot be converted into a staff login.',
-            code: 'EMAIL_IN_USE_BY_ADMIN',
-          });
-          return;
-        }
-        userId = existingUser.id;
-        db.updateUser(existingUser.id, { role: 'STAFF', staffId });
-      } else {
-        const parts = fullName.split(/\s+/);
-        const passwordHash = await hashPassword(String(req.body.initialPassword));
-        const newUser = db.createUser({
-          firstName: parts[0] || fullName,
-          lastName: parts.slice(1).join(' ') || 'Staff',
-          email,
-          phone: req.body.phone || '',
-          passwordHash,
-          role: 'STAFF',
-          staffId,
-          mustChangePassword: true,
-          isVerified: true,
-          isEmailVerified: true,
-          isActive: true,
-          isSuspended: false,
-        });
-        userId = newUser.id;
-      }
-    }
-
-    const now = new Date().toISOString();
-    const doc: InternalStaffDocument = {
-      id: staffId,
-      userId,
-      employeeId: allocated.employeeId,
-      serialNumber: allocated.serialNumber,
-      level,
-      fullName,
-      email,
-      phone: req.body.phone || undefined,
-      designation,
-      department,
-      skills: Array.isArray(req.body.skills) ? req.body.skills : [],
-      skillProficiencies: req.body.skillProficiencies || {},
-      yearsOfExperience: Number(req.body.yearsOfExperience || 0),
-      certifications: Array.isArray(req.body.certifications) ? req.body.certifications : [],
-      workingHours: req.body.workingHours || '09:30 AM – 06:30 PM IST',
-      weeklyAvailableHours: Number(req.body.weeklyAvailableHours ?? 40),
-      currentWorkloadHours: Number(req.body.currentWorkloadHours ?? 0),
-      leaveSchedule: Array.isArray(req.body.leaveSchedule) ? req.body.leaveSchedule : [],
-      portfolioSummary: String(req.body.portfolioSummary || ''),
-      previousProjectsCount: Number(req.body.previousProjectsCount || 0),
-      verifiedRating: Number(req.body.verifiedRating || 0),
-      onTimeDeliveryRate: Number(req.body.onTimeDeliveryRate ?? 100),
-      employmentStatus: req.body.employmentStatus || 'ACTIVE',
-      joiningDate,
-      reportingManagerName: req.body.reportingManagerName || undefined,
-      photoFileId: req.body.photoFileId || undefined,
-      bloodGroup: req.body.bloodGroup || undefined,
-      emergencyContact: req.body.emergencyContact || undefined,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    sqliteStore.saveInternalStaff(doc);
-    db.createAuditLog({
-      userId: req.user?.id,
-      userEmail: req.user?.email,
-      action: 'HR_STAFF_CREATED',
-      details: { staffId: doc.id, employeeId: doc.employeeId, level: doc.level },
-    });
-
-    res.status(201).json({ success: true, data: doc });
-  } catch (err: any) {
-    res.status(400).json({ success: false, message: err.message || 'Failed to create staff record.' });
-  }
 }
 
 export async function updateInternalStaff(req: AuthenticatedRequest, res: Response): Promise<void> {
