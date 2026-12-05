@@ -293,6 +293,8 @@ if (!supabaseConfigured && (process.env.SUPABASE_URL || process.env.SUPABASE_SEC
   configWarnings.push('Supabase settings are incomplete; logins, files and records stay on this server. Details are printed at start-up.');
 }
 
+const DATA_DIR = path.resolve(process.cwd(), (process.env.DATA_DIR || '').trim() || '.data');
+
 export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   canonicalUrl: process.env.CANONICAL_URL || 'https://ddsexpoai.ai',
@@ -304,10 +306,11 @@ export const config = {
   jwtRefreshExpiresIn: '7d',
   cookieName: 'ddsexpo_refresh_token',
   accessCookieName: 'ddsexpo_access_token',
-  dataDir: path.resolve(process.cwd(), '.data'),
-  sqlitePath: path.resolve(process.cwd(), '.data', 'ddsexpoai.sqlite'),
-  privateStorageDir: path.resolve(process.cwd(), '.data', 'private_storage'),
-  uploadsDir: path.resolve(process.cwd(), '.data', 'private_storage'),
+  /** Where the database and local files live. On Render/Railway point DATA_DIR at the persistent disk. */
+  dataDir: DATA_DIR,
+  sqlitePath: path.join(DATA_DIR, 'ddsexpoai.sqlite'),
+  privateStorageDir: path.join(DATA_DIR, 'private_storage'),
+  uploadsDir: path.join(DATA_DIR, 'private_storage'),
   isProduction,
   aiProvider: process.env.AI_PROVIDER || 'gemini',
   aiModel: resolveAiModel(),

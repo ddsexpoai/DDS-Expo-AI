@@ -2,6 +2,25 @@
 
 Official Canonical Domain: `https://ddsexpoai.ai`
 
+## 0. Where to host (read first)
+
+**Vercel will not work for this website.** Vercel only serves the built pages; it cannot run `server.ts`
+(an always-on Node server with Socket.IO, an SQLite database on disk, order timers and 50 MB uploads). On Vercel every
+`/api/...` call returns **404**, so sign-in fails.
+
+Host the whole app (pages + API) on one always-on Node service instead. The repo includes `render.yaml` for Render:
+
+1. Render dashboard → **New → Blueprint** → choose the GitHub repo → **Apply**. It creates a *Starter* web service in
+   Singapore with a 1 GB disk (`DATA_DIR=/var/data`) and asks for `GEMINI_API_KEY`, `SUPABASE_URL`,
+   `SUPABASE_SECRET_KEY`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`.
+2. Wait for the deploy, open the `…onrender.com` address, and sign in at `/admin/login`.
+3. Service → **Settings → Custom Domains** → add `ddsexpo.ai` and `www.ddsexpo.ai`, then change the DNS records at
+   your domain registrar to what Render shows (remove the Vercel records). Render issues the HTTPS certificate.
+4. Delete (or pause) the Vercel project so it stops answering for the domain.
+
+Any host that runs `npm ci && npm run build` then `npm start` with a persistent folder works the same way
+(Railway with a volume, a VPS behind Nginx — see section 5). Set `DATA_DIR` to the persistent folder.
+
 ## 1. Architecture Summary
 
 - **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, React Router v7, Socket.IO Client, `jspdf`, `qrcode`.
@@ -23,6 +42,7 @@ Configure all secrets exclusively in the server environment (never commit secret
 | `REFRESH_SECRET` | **Required in production** | Signs 7-day HTTP-only refresh tokens |
 | `FILE_SIGNING_SECRET` | **Required in production** | Signs time-limited private file access URLs |
 | `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` | **First start only** | Creates the first admin when none exists (password ≥ 12 chars); that admin must change the password at first sign-in. Remove the password afterwards |
+| `DATA_DIR` | On hosts with a mounted disk | Folder for the SQLite database and local files. Default `.data` in the project folder. |
 | `ALLOW_DEMO_ACCOUNTS` | Never in production | Local testing only: lets `npm run seed:demo` accounts sign in under `npm start` |
 | `AI_FALLBACK_MODEL` | Optional (default `gemini-3.8-flash`) | Used automatically if Google reports `AI_MODEL` as unavailable |
 | `GEMINI_API_KEY` | Required for Voice AI | Enables Gemini transcription (`gemini-3.5-transcribe`) and brief extraction (`gemini-4-hydrogen`); manual brief builder remains available if unset |

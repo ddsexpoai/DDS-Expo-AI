@@ -62,6 +62,9 @@ import { automationService } from './server/src/services/automation/automationSe
 
 async function startServer() {
   const app = express();
+  // Behind a hosting proxy (Render, Railway, Nginx) use the visitor's real IP for rate limits and logs.
+  const trustProxy = (process.env.TRUST_PROXY || '').trim();
+  app.set('trust proxy', trustProxy ? (/^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true') : config.isProduction ? 1 : false);
   const PORT = config.port;
 
   // Create HTTP Server for Socket.IO integration
