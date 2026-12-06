@@ -3,6 +3,7 @@ import http from 'http';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 
@@ -277,10 +278,28 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
+    // The built website (npm run build → dist). Look next to the working folder first, then next to this file.
+    const candidates = [path.resolve(process.cwd(), 'dist'), path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'dist')];
+    const distPath = candidates.find((p) => fs.existsSync(path.join(p, 'index.html'))) || candidates[0];
+    const haveSite = fs.existsSync(path.join(distPath, 'index.html'));
+    if (haveSite) {
+      console.log(`[start] Serving the website from ${distPath}`);
+    } else {
+      console.error(
+        `[start] ERROR: the built website was not found (looked for dist/index.html in ${candidates.join(' and ')}). ` +
+          'The build step did not run: set the build command to "npm run build" and redeploy. The API still works.'
+      );
+    }
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(distPath, 'index.html'));
+      if (!haveSite) {
+        res
+          .status(503)
+          .type('text/plain')
+          .send('DDS Expo AI: the server is running, but the website files were not built (run "npm run build" during deploy).');
+        return;
+      }
+      res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
