@@ -611,7 +611,10 @@ export async function flushDatabaseMirror(): Promise<void> {
     clearTimeout(timer);
     timer = null;
   }
-  if (status.state === 'ok' || status.state === 'starting') await syncNow();
+  if (status.state !== 'ok' && status.state !== 'starting') return;
+  // Let a copy that is already running finish, then copy whatever changed after it.
+  for (let i = 0; syncing && i < 150; i++) await new Promise((r) => setTimeout(r, 100));
+  await syncNow();
 }
 
 /** Deletes every row in every table (reset tool). */

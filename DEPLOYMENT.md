@@ -2,21 +2,60 @@
 
 Official Canonical Domain: `https://ddsexpoai.ai`
 
-## 0. Where to host (read first)
+## 0a. Hostinger (Business or Cloud plan) — Node.js web app
+
+Hostinger's **Business** web hosting and **Cloud** plans can run this server ("Node.js web app", Express in
+server mode). No extra cost if you already have one of these plans.
+
+1. Supabase → SQL Editor → paste `supabase/schema.sql` → **Run** (once). Hostinger may stop the app when idle and
+   does not promise to keep files between deploys, so the Supabase tables are the permanent copy (restored at start).
+2. Push this project to GitHub (never `.env`).
+3. hPanel → **Websites → Add Website → Node.js web app** → **Import from GitHub** → choose the repository.
+4. Build settings:
+   | Field | Value |
+   | --- | --- |
+   | Framework / Application type | Express (or Other) |
+   | Node version | 22 |
+   | Root directory | `/` (leave default) |
+   | Build command / script | `npm run build` |
+   | Output directory | leave blank |
+   | Entry file | `server.mjs` |
+5. **Environment variables** (copy the values from your `.env`; never share them):
+   `GEMINI_API_KEY`, `SUPABASE_URL` (full https address), `SUPABASE_SECRET_KEY`, `ADMIN_BOOTSTRAP_EMAIL`,
+   `ADMIN_BOOTSTRAP_PASSWORD`, `JWT_SECRET`, `REFRESH_SECRET`, `FILE_SIGNING_SECRET` (each 16+ random characters —
+   keep them the same forever, or everyone is signed out), `APP_URL=https://ddsexpo.ai`,
+   `CANONICAL_URL=https://ddsexpo.ai`, `PAYMENT_PROVIDER=DISABLED`.
+6. **Deploy**. Open `https://<temporary address>/api/health` → `{"status":"ok"}`; sign in at `/admin/login`.
+7. Connect the domain `ddsexpo.ai` to this web app in hPanel (if the domain is with Hostinger it is one click;
+   otherwise set the DNS records hPanel shows) and remove the domain from Vercel.
+
+What to know on Hostinger shared/cloud Node hosting:
+- Incoming WebSockets are not supported, so live updates use normal HTTP requests (automatic, slightly slower).
+- Each request may take at most 120 seconds; the voice step is limited to about 100 seconds in the worst case.
+- The app may sleep when idle; the first visit after that is slower.
+
+
 
 **Vercel will not work for this website.** Vercel only serves the built pages; it cannot run `server.ts`
 (an always-on Node server with Socket.IO, an SQLite database on disk, order timers and 50 MB uploads). On Vercel every
 `/api/...` call returns **404**, so sign-in fails.
 
-Host the whole app (pages + API) on one always-on Node service instead. The repo includes `render.yaml` for Render:
+Host the whole app (pages + API) on one Node service instead. The repo's `render.yaml` uses Render's **Free** plan
+($0). It sleeps after 15 minutes without visitors (the next visit takes about a minute) and its disk is wiped on
+every sleep or restart — Supabase keeps the permanent copy (logins, files, and the tables, which are restored at
+every start; the last changes are saved to Supabase before the server stops). **The Supabase tables must exist**
+(run `supabase/schema.sql` once in Supabase → SQL Editor). After a restart, people simply sign in again.
 
-1. Render dashboard → **New → Blueprint** → choose the GitHub repo → **Apply**. It creates a *Starter* web service in
-   Singapore with a 1 GB disk (`DATA_DIR=/var/data`) and asks for `GEMINI_API_KEY`, `SUPABASE_URL`,
-   `SUPABASE_SECRET_KEY`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`.
-2. Wait for the deploy, open the `…onrender.com` address, and sign in at `/admin/login`.
-3. Service → **Settings → Custom Domains** → add `ddsexpo.ai` and `www.ddsexpo.ai`, then change the DNS records at
-   your domain registrar to what Render shows (remove the Vercel records). Render issues the HTTPS certificate.
-4. Delete (or pause) the Vercel project so it stops answering for the domain.
+1. Supabase → SQL Editor → paste `supabase/schema.sql` → Run (once).
+2. Render dashboard → **New → Blueprint** → choose the GitHub repo → **Deploy Blueprint**. Fill in `GEMINI_API_KEY`,
+   `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` (Environment tab).
+3. Open `https://<service>.onrender.com/api/health` → `{"status":"ok"}`; sign in at `/admin/login`.
+4. Service → **Settings → Custom Domains** → add `ddsexpo.ai`; at your DNS: A record `@` → `216.24.57.1`, CNAME `www` →
+   `<service>.onrender.com`; delete old Vercel records and any AAAA records. Click **Verify**.
+5. Remove the domain from the Vercel project.
+
+When the site is launched for real, change `plan: free` to `plan: starter` (always on, about $7/month) and optionally
+add a disk with `DATA_DIR`.
 
 Any host that runs `npm ci && npm run build` then `npm start` with a persistent folder works the same way
 (Railway with a volume, a VPS behind Nginx — see section 5). Set `DATA_DIR` to the persistent folder.

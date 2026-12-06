@@ -142,6 +142,11 @@ In production mode the demo accounts are blocked. To test them with `npm start` 
 
 ---
 
+## 7b. Hosting
+
+Vercel cannot run this server. Use Hostinger (Business/Cloud "Node.js web app", entry file `server.mjs`) or Render
+(`render.yaml`). Step-by-step instructions are in **DEPLOYMENT.md**, section 0a/0.
+
 ## 8. Legal pages
 
 `/privacy` (Privacy Policy) and `/terms` (Terms & Conditions) are linked in the footer, on the order form, on sign-up

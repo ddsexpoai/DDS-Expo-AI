@@ -57,7 +57,9 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const newSocket = io(window.location.origin, {
       auth: { token },
-      transports: ['websocket', 'polling'],
+      // Start with normal HTTP requests and upgrade to WebSocket where the host allows it
+      // (some hosts, e.g. Hostinger shared plans, do not accept incoming WebSockets).
+      transports: ['polling', 'websocket'],
       reconnectionAttempts: 5,
     });
 

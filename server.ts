@@ -46,7 +46,7 @@ import executionRoutes from './server/src/routes/executionRoutes';
 import hrRoutes from './server/src/routes/hrRoutes';
 import marketRoutes from './server/src/routes/marketRoutes';
 import { startOrderSweep } from './server/src/services/market/orderEngine';
-import { startDatabaseMirror } from './server/src/services/supabase/database';
+import { startDatabaseMirror, flushDatabaseMirror, databaseStatus } from './server/src/services/supabase/database';
 import { printSupabaseDiagnostics, printAdminStatus } from './server/src/services/startupReport';
 import { supabaseEnabled } from './server/src/services/supabase/supabase';
 import { supabaseAuth } from './server/src/services/supabase/supabaseAuth';
@@ -291,6 +291,33 @@ async function startServer() {
       `[Config] AI=${report.ai.model} (maxTokens=${report.ai.maxTokens}) | AudioRetention=${report.audioRetentionDays}d | Payments=${report.paymentMode} | Email=${config.integrations.email.provider} | SMS=${config.integrations.sms.configured ? 'CONFIGURED' : 'DISABLED'}`
     );
   });
+
+  // Free hosts (e.g. Render Free) stop the server when idle and wipe its disk. Copy the last changes to the
+  // Supabase tables before stopping, so nothing is lost; the next start restores from Supabase.
+  let stopping = false;
+  const shutdown = async (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`[server] ${signal} received — saving the last changes to Supabase before stopping…`);
+    await Promise.race([flushDatabaseMirror().catch(() => undefined), new Promise((r) => setTimeout(r, 20_000))]);
+    httpServer.close();
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+
+  const ephemeralHost = Boolean(process.env.RENDER) && !process.env.DATA_DIR;
+  if (ephemeralHost) {
+    const st = databaseStatus();
+    if (st.state !== 'ok') {
+      console.warn(
+        '[supabase] WARNING: this host has no permanent disk. Until the Supabase tables work, every restart or sleep ' +
+          'LOSES all accounts and orders. Run supabase/schema.sql in Supabase → SQL Editor now.'
+      );
+    } else {
+      console.log('[supabase] No permanent disk here: Supabase tables are the permanent copy (restored at every start).');
+    }
+  }
 }
 
 startServer().catch((err) => {

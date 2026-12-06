@@ -1,37 +1,41 @@
-# Render Blueprint for DDS Expo AI — one always-on web service that serves the website AND the API.
+# Render Blueprint for DDS Expo AI — one web service that serves the website AND the API.
 # Render dashboard → New → Blueprint → pick this GitHub repo. Then fill the secret values it asks for.
-# (Vercel cannot run this server: it needs a long-running Node process, Socket.IO and a disk.)
+# (Vercel cannot run this server: it needs a long-running Node process and Socket.IO.)
+#
+# FREE plan (this file): costs nothing. It sleeps after 15 minutes without visitors (the next visit takes
+# about a minute to wake it) and its disk is wiped on every sleep/restart. That is OK because Supabase keeps
+# the permanent copy: logins (Auth), files (Storage) and records (tables, restored at every start).
+# REQUIRED: the Supabase tables must exist (run supabase/schema.sql in Supabase → SQL Editor once).
+# After a restart people simply sign in again.
+#
+# Later, for launch: change `plan: free` to `plan: starter` (about $7/month, never sleeps) and optionally add
+#   disk: { name: dds-data, mountPath: /var/data, sizeGB: 1 }   plus the env var DATA_DIR=/var/data
 services:
   - type: web
     name: dds-expo-ai
     runtime: node
     region: singapore          # closest Render region to India
-    plan: starter              # paid: never sleeps, can keep a disk (the Free plan sleeps and loses files)
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: dds-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: DATA_DIR
-        value: /var/data
       - key: APP_URL
         value: https://ddsexpo.ai
       - key: CANONICAL_URL
         value: https://ddsexpo.ai
       - key: PAYMENT_PROVIDER
         value: DISABLED
+      # Fixed secrets (generated once by Render, kept across restarts) so sign-in links stay valid.
       - key: JWT_SECRET
         generateValue: true
       - key: REFRESH_SECRET
         generateValue: true
       - key: FILE_SIGNING_SECRET
         generateValue: true
-      # Secrets: Render asks for these when you create the Blueprint. Same values as your laptop's .env.
+      # Secrets: same values as your laptop's .env.
       - key: GEMINI_API_KEY
         sync: false
       - key: SUPABASE_URL

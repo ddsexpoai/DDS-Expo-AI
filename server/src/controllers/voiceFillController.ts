@@ -175,7 +175,7 @@ Also write:
             ],
             schema,
             system,
-            { timeoutMs: browserTranscript ? 25000 : 40000 }
+            { timeoutMs: browserTranscript ? 25000 : 35000 }
           );
           filled = r.result || null;
           transcript = String(filled?.transcript || '').trim();
@@ -219,7 +219,7 @@ Also write:
           [{ text: `${instructions}\n\n<untrusted_user_input>\n${sanitizePromptInput(transcript)}\n</untrusted_user_input>` }],
           schema,
           system,
-          { timeoutMs: 20000 }
+          { timeoutMs: 15000 }
         );
         filled = r.result || null;
         problem = null;
